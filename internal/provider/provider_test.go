@@ -78,7 +78,7 @@ func TestRegistry(t *testing.T) {
 				t.Error(err)
 				return
 			}
-			if err := reg.Register(Entry{p, i%2 == 0, 3}); err != nil {
+			if err := reg.Register(Entry{Provider: p, Enabled: i%2 == 0, Weight: 3, MaxConcurrency: 1}); err != nil {
 				t.Error(err)
 			}
 			if err := reg.Bind("auto", id, "model"); err != nil {

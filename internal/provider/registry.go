@@ -7,9 +7,11 @@ import (
 )
 
 type Entry struct {
-	Provider Provider
-	Enabled  bool
-	Weight   int
+	Provider       Provider
+	Enabled        bool
+	Weight         int
+	MaxConcurrency int
+	EstimatedCost  float64
 }
 
 type Target struct {
