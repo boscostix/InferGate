@@ -16,6 +16,7 @@ import (
 )
 
 type Config struct {
+	Routing   Routing    `yaml:"routing"`
 	Limits    Limits     `yaml:"limits"`
 	Providers []Provider `yaml:"providers"`
 	Models    []Model    `yaml:"models"`
@@ -35,7 +36,7 @@ type Config struct {
 }
 
 func Load(path string) (Config, error) {
-	var c Config
+	c := Config{Routing: defaultRouting()}
 	f, err := os.Open(path)
 	if err != nil {
 		return c, err
@@ -80,10 +81,16 @@ func Load(path string) (Config, error) {
 	if v, ok := os.LookupEnv("INFERGATE_TELEMETRY_LOG_LEVEL"); ok {
 		c.Telemetry.LogLevel = v
 	}
+	if v, ok := os.LookupEnv("INFERGATE_ROUTING_DEFAULT_STRATEGY"); ok {
+		c.Routing.DefaultStrategy = v
+	}
 	return c, c.validate()
 }
 
 func (c Config) validate() error {
+	if err := c.Routing.validate(); err != nil {
+		return err
+	}
 	s := c.Server
 	if s.Host != "localhost" && net.ParseIP(s.Host) == nil {
 		return errors.New("server.host must be localhost or an IP address")

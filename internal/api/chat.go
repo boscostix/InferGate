@@ -7,14 +7,17 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/boscostix/InferGate/internal/config"
 	"github.com/boscostix/InferGate/internal/provider"
+	"github.com/boscostix/InferGate/internal/routing"
 	"github.com/go-chi/chi/v5"
 )
 
 type Chat struct {
+	router          *routing.Router
 	registry        *provider.Registry
 	bodyLimit       int64
 	tokenLimit      int
@@ -28,7 +31,7 @@ type Chat struct {
 
 func NewChat(reg *provider.Registry, cfg config.Config, key string) *Chat {
 	return &Chat{
-		registry: reg, bodyLimit: cfg.Limits.Body, tokenLimit: cfg.Limits.Tokens,
+		router: cfg.Routing.Router(), registry: reg, bodyLimit: cfg.Limits.Body, tokenLimit: cfg.Limits.Tokens,
 		timeout: cfg.Server.RequestTimeout, key: key, created: time.Now().Unix(),
 		writeTimeout: cfg.Server.WriteTimeout, queueTimeout: cfg.Server.QueueTimeout,
 		slots:    make(chan struct{}, cfg.Server.MaxConcurrent),
@@ -135,13 +138,17 @@ func (c *Chat) complete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer func() { <-c.slots }()
-	target := targets[0]
-	req.Model = target.Model
-	if req.Stream {
-		c.stream(ctx, w, target.Provider, req)
+	target, err := c.router.Select(ctx, req.Model, targets, req.Stream)
+	if err != nil {
+		writeError(w, err)
 		return
 	}
-	out, err := target.Provider.Complete(ctx, req)
+	req.Model = target.Model()
+	if req.Stream {
+		c.stream(ctx, w, target, req)
+		return
+	}
+	out, err := target.Complete(ctx, req)
 	if err != nil {
 		writeError(w, err)
 		return
@@ -162,4 +169,19 @@ func decodeRequest(body io.Reader, req *provider.Request) error {
 		return errors.New("multiple JSON values")
 	}
 	return nil
+}
+
+// StartProbes binds one worker per enabled provider to the service lifetime.
+// The returned function cancels and joins outstanding probes on shutdown.
+func (c *Chat) StartProbes(parent context.Context, cfg config.Config) func() {
+	ctx, cancel := context.WithCancel(parent)
+	var wg sync.WaitGroup
+	if interval := cfg.Routing.HealthCheckInterval; interval > 0 {
+		for _, p := range cfg.Providers {
+			if entry, ok := c.registry.Lookup(p.ID); ok && entry.Enabled {
+				wg.Go(func() { c.router.Monitor(ctx, entry.Provider, interval) })
+			}
+		}
+	}
+	return func() { cancel(); wg.Wait() }
 }

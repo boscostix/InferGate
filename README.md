@@ -2,15 +2,16 @@
 
 [![CI](https://github.com/boscostix/InferGate/actions/workflows/ci.yml/badge.svg)](https://github.com/boscostix/InferGate/actions/workflows/ci.yml)
 
-InferGate routes text chat requests to a standalone mock, OpenAI or Ollama through an OpenAI-compatible HTTP API. **Iteration 2** adds streaming completions, bounded admission and per-provider concurrency limits.
+InferGate routes text chat requests to a standalone mock, OpenAI or Ollama through an OpenAI-compatible HTTP API. **Iteration 3** adds five routing strategies for streaming and standard completions.
 
 ```mermaid
 flowchart LR
     Client --> Gateway[Go HTTP gateway]
     Gateway --> Registry[Model and provider registry]
-    Registry --> Mock[Standalone mock]
-    Registry --> OpenAI
-    Registry --> Ollama
+    Registry --> Routing[Routing policy]
+    Routing --> Mock[Standalone mock]
+    Routing --> OpenAI
+    Routing --> Ollama
 ```
 
 ## Quick start
@@ -66,6 +67,22 @@ The mock estimates prompt usage by counting words. You can tune latency, first-t
 
 To test slow streams or interrupted connections, set `slow_probability` or `disconnect_probability` in the native mock configuration. Restart the mock, then send the streaming example through the native gateway.
 
+## Provider routing
+
+The gateway selects one endpoint from the requested alias after filtering for enabled status, capabilities, health and available capacity. Set `routing.default_strategy` in YAML or override it with `INFERGATE_ROUTING_DEFAULT_STRATEGY` at startup.
+
+| Strategy | Selection rule |
+| --- | --- |
+| `round_robin` | Cycle through eligible endpoints per alias |
+| `weighted_round_robin` | Distribute requests in proportion to positive provider weights |
+| `least_outstanding` | Minimize in-flight requests divided by provider capacity |
+| `latency_aware` | Prefer low time to first token for streams and low total latency for standard responses |
+| `adaptive` (default) | Minimize a weighted sum of latency, estimated cost, utilization and recent errors |
+
+`routing.ewma_alpha` controls the weight of each new observation in (0, 1]. The default is 0.2. A missing latency uses `default_latency` (500 ms). Both latency-based policies sample the least recently used eligible endpoint every `exploration_interval` selections (default 20, minimum 2). Set `estimated_cost` per provider to a non-negative estimate in a common unit, such as dollars per million tokens. A zero value counts as free. The four `adaptive_weights` must be non-negative and sum to one.
+
+The gateway starts background probes at startup and repeats them every `health_check_interval` (10 seconds by default, zero disables probes). A failed probe excludes a provider until a probe succeeds. Upstream 429 or 503 responses independently suppress selection for `unavailable_duration` (5 seconds by default). A selection applies to one request. There are no retries.
+
 ## Configuration
 
 The binary reads [gateway.example.yaml](configs/gateway.example.yaml) on startup. To customize it, copy it to `configs/local.yaml` and run the following command.
@@ -88,7 +105,7 @@ Environment variables override YAML values. Unknown YAML fields, multiple docume
 | server.shutdown_timeout | INFERGATE_SERVER_SHUTDOWN_TIMEOUT | 30s | Positive Go duration |
 | telemetry.log_level | INFERGATE_TELEMETRY_LOG_LEVEL | info | debug, info, warn, error |
 
-Streaming and standard chat requests share the same slots. Gateway requests beyond capacity can wait up to the queue timeout, subject to the total request deadline. Each provider has its own positive `max_concurrency` setting (100 in the example), shared across model aliases. A full gateway queue, an expired queue wait or a saturated provider returns HTTP 503 with `error.type` set to `overloaded`. Health probes and model discovery remain available.
+Streaming and standard chat requests share the same slots. Gateway requests beyond capacity can wait up to the queue timeout, subject to the total request deadline. Each provider has its own positive `max_concurrency` setting (100 in the example), shared across model aliases. A full gateway queue, an expired queue wait or saturation of every available provider returns HTTP 503 with `error.type` set to `overloaded`. Health probes and model discovery remain available.
 
 The limits section sets the maximum request size (1 MiB by default) and output tokens. Configure provider URLs without the API route suffix. Credentialed providers require HTTPS. Model endpoints refer to provider IDs.
 
@@ -116,5 +133,6 @@ GitHub Actions runs these checks on pushes and pull requests, including live pro
 - [Startup configuration](docs/decisions/0002-config.md)
 - [Provider selection and authentication](docs/decisions/0003-providers.md)
 - [Streaming and concurrency](docs/decisions/0004-streaming.md)
+- [Replica-local routing](docs/decisions/0005-routing.md)
 
-The gateway uses the first eligible configured endpoint. Routing algorithms, resilience, quotas and tenant management are planned for later iterations.
+Resilience, distributed quotas and tenant management are planned for later iterations.

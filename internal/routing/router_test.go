@@ -133,7 +133,11 @@ func TestAtomicReservation(t *testing.T) {
 		})
 	}
 	wg.Wait()
-	if len(winners) != 2 || (<-winners).Name() == (<-winners).Name() {
+	if len(winners) != 2 {
+		t.Fatalf("reserved %d slots, want two", len(winners))
+	}
+	first, second := <-winners, <-winners
+	if first.Name() == second.Name() {
 		t.Fatal("overbooked provider")
 	}
 }

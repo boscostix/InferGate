@@ -42,6 +42,7 @@ func main() {
 	}
 	timeout := cfg.Server.RequestTimeout
 	chat := api.NewChat(reg, cfg, os.Getenv("INFERGATE_API_KEY"))
+	stopProbes := chat.StartProbes(ctx, cfg)
 	handler := api.Router(func() bool { return ctx.Err() == nil }, chat)
 	server := &http.Server{
 		Handler:           handler,
@@ -51,7 +52,9 @@ func main() {
 		IdleTimeout:       60 * time.Second,
 	}
 	slog.Info("gateway listening", "address", ln.Addr().String())
-	if err := serve(ctx, server, ln, cfg.Server.ShutdownTimeout); err != nil {
+	err = serve(ctx, server, ln, cfg.Server.ShutdownTimeout)
+	stopProbes()
+	if err != nil {
 		slog.Error("gateway failed", "error", err)
 		os.Exit(1)
 	}

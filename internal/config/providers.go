@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"math"
 	"net/url"
 	"os"
 	"strings"
@@ -16,13 +17,14 @@ type Limits struct {
 }
 
 type Provider struct {
-	ID             string `yaml:"id"`
-	Type           string `yaml:"type"`
-	Base           string `yaml:"base_url"`
-	KeyEnv         string `yaml:"api_key_env"`
-	Enabled        bool   `yaml:"enabled"`
-	MaxConcurrency int    `yaml:"max_concurrency"`
-	Weight         int    `yaml:"weight"`
+	EstimatedCost  float64 `yaml:"estimated_cost"`
+	ID             string  `yaml:"id"`
+	Type           string  `yaml:"type"`
+	Base           string  `yaml:"base_url"`
+	KeyEnv         string  `yaml:"api_key_env"`
+	Enabled        bool    `yaml:"enabled"`
+	MaxConcurrency int     `yaml:"max_concurrency"`
+	Weight         int     `yaml:"weight"`
 }
 
 type Model struct {
@@ -41,6 +43,9 @@ func (c Config) Registry() (*provider.Registry, error) {
 	for _, p := range c.Providers {
 		if p.Type == "mock" && os.Getenv("INFERGATE_MOCK_URL") != "" {
 			p.Base = os.Getenv("INFERGATE_MOCK_URL")
+		}
+		if p.EstimatedCost < 0 || math.IsNaN(p.EstimatedCost) || math.IsInf(p.EstimatedCost, 0) {
+			return nil, errors.New("estimated_cost must be finite and non-negative")
 		}
 		u, err := url.Parse(p.Base)
 		if err != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || (u.Scheme != "https" && u.Scheme != "http") || strings.TrimSpace(p.ID) == "" {
@@ -65,7 +70,7 @@ func (c Config) Registry() (*provider.Registry, error) {
 		if err != nil {
 			return nil, err
 		}
-		if err := reg.Register(provider.Entry{Provider: a, Enabled: p.Enabled, Weight: p.Weight}); err != nil {
+		if err := reg.Register(provider.Entry{Provider: a, Enabled: p.Enabled, Weight: p.Weight, MaxConcurrency: p.MaxConcurrency, EstimatedCost: p.EstimatedCost}); err != nil {
 			return nil, err
 		}
 	}

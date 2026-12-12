@@ -27,8 +27,13 @@ type chunk struct {
 	Choices [1]streamChoice `json:"choices"`
 }
 
+type streamSource interface {
+	Name() string
+	Stream(context.Context, provider.Request, provider.Emit) error
+}
+
 // Write one event at a time. The next upstream read waits for this flush.
-func (c *Chat) stream(ctx context.Context, w http.ResponseWriter, p provider.Provider, req provider.Request) {
+func (c *Chat) stream(ctx context.Context, w http.ResponseWriter, p streamSource, req provider.Request) {
 	current := chunk{ID: "chatcmpl-" + rand.Text(), Object: "chat.completion.chunk", Created: time.Now().Unix(), Model: req.Model}
 	rc := http.NewResponseController(w)
 	started := false

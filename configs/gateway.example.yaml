@@ -12,12 +12,25 @@ telemetry:
 limits:
   max_request_body_bytes: 1048576
   max_output_tokens: 4096
+routing:
+  default_strategy: adaptive
+  ewma_alpha: 0.2
+  default_latency: 500ms
+  exploration_interval: 20
+  health_check_interval: 10s
+  unavailable_duration: 5s
+  adaptive_weights:
+    latency: 0.40
+    cost: 0.25
+    utilization: 0.25
+    error_rate: 0.10
 providers:
   - id: mock
     type: mock
     base_url: http://127.0.0.1:8081
     enabled: true
     weight: 1
+    estimated_cost: 0
     max_concurrency: 100
   - id: openai
     type: openai
@@ -25,12 +38,14 @@ providers:
     api_key_env: OPENAI_API_KEY
     enabled: false
     weight: 1
+    estimated_cost: 0
     max_concurrency: 100
   - id: ollama
     type: ollama
     base_url: http://127.0.0.1:11434
     enabled: false
     weight: 1
+    estimated_cost: 0
     max_concurrency: 100
 models:
   - alias: auto

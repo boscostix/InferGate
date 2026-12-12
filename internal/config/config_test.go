@@ -14,7 +14,7 @@ const example = "../../configs/gateway.example.yaml"
 
 func cleanEnv(t *testing.T) {
 	t.Helper()
-	for _, k := range []string{"SERVER_HOST", "SERVER_PORT", "SERVER_MAX_CONCURRENT_REQUESTS", "SERVER_MAX_QUEUE_SIZE", "SERVER_QUEUE_TIMEOUT", "SERVER_WRITE_TIMEOUT", "SERVER_REQUEST_TIMEOUT", "SERVER_SHUTDOWN_TIMEOUT", "TELEMETRY_LOG_LEVEL"} {
+	for _, k := range []string{"ROUTING_DEFAULT_STRATEGY", "SERVER_HOST", "SERVER_PORT", "SERVER_MAX_CONCURRENT_REQUESTS", "SERVER_MAX_QUEUE_SIZE", "SERVER_QUEUE_TIMEOUT", "SERVER_WRITE_TIMEOUT", "SERVER_REQUEST_TIMEOUT", "SERVER_SHUTDOWN_TIMEOUT", "TELEMETRY_LOG_LEVEL"} {
 		key := "INFERGATE_" + k
 		t.Setenv(key, "")
 		if err := os.Unsetenv(key); err != nil {
@@ -92,6 +92,7 @@ func TestRegistryConfig(t *testing.T) {
 	t.Setenv("INFERGATE_MOCK_URL", "")
 	for _, change := range []func(*Config){
 		func(c *Config) { c.Providers[0].Weight = 0 },
+		func(c *Config) { c.Providers[0].EstimatedCost = -1 },
 		func(c *Config) { c.Providers[0].MaxConcurrency = 0 },
 		func(c *Config) { c.Providers[0].ID = "ollama" },
 		func(c *Config) { c.Providers[0].Base = "file:///tmp" },

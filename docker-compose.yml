@@ -20,6 +20,7 @@ services:
     environment:
       INFERGATE_API_KEY: ${INFERGATE_API_KEY:-}
       INFERGATE_MOCK_URL: http://mock:8081
+      INFERGATE_ROUTING_DEFAULT_STRATEGY: ${INFERGATE_ROUTING_DEFAULT_STRATEGY:-adaptive}
       INFERGATE_TELEMETRY_LOG_LEVEL: ${INFERGATE_TELEMETRY_LOG_LEVEL:-info}
     read_only: true
     stop_grace_period: 35s

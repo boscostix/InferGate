@@ -124,3 +124,7 @@ func (e *exploration) Select(cs []Candidate) int {
 	}
 	return e.strategy.Select(cs)
 }
+
+func Explore(s Strategy, interval int) Strategy {
+	return &exploration{strategy: s, interval: interval}
+}
