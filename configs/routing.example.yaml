@@ -1,0 +1,39 @@
+server:
+  host: "127.0.0.1"
+  port: 18080
+  request_timeout: 10s
+  write_timeout: 3s
+  max_concurrent_requests: 10
+  max_queue_size: 10
+  queue_timeout: 2s
+  shutdown_timeout: 5s
+telemetry:
+  log_level: info
+limits:
+  max_request_body_bytes: 1048576
+  max_output_tokens: 256
+routing:
+  default_strategy: weighted_round_robin
+  health_check_interval: 2s
+providers:
+  - id: primary
+    type: mock
+    base_url: http://127.0.0.1:18081
+    enabled: true
+    weight: 3
+    estimated_cost: 2
+    max_concurrency: 6
+  - id: secondary
+    type: mock
+    base_url: http://127.0.0.1:18082
+    enabled: true
+    weight: 1
+    estimated_cost: 1
+    max_concurrency: 4
+models:
+  - alias: auto
+    endpoints:
+      - provider: primary
+        model: mock-a
+      - provider: secondary
+        model: mock-b

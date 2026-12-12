@@ -16,6 +16,8 @@ jobs:
       - run: make build
       - run: make test
       - run: make test-race
+      - name: Check weighted distribution across two local mock providers
+        run: ./scripts/check-routing.sh
       - run: make docker-up
       - name: Check container probes
         run: |

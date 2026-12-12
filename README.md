@@ -83,6 +83,10 @@ The gateway selects one endpoint from the requested alias after filtering for en
 
 The gateway starts background probes at startup and repeats them every `health_check_interval` (10 seconds by default, zero disables probes). A failed probe excludes a provider until a probe succeeds. Upstream 429 or 503 responses independently suppress selection for `unavailable_duration` (5 seconds by default). A selection applies to one request. There are no retries.
 
+### Try weighted routing
+
+Run `make build && ./scripts/check-routing.sh` with Bash, curl and jq. The script starts the [two-provider example](configs/routing.example.yaml) on loopback ports 18080–18082. It sends eight requests through `auto`, verifies that weights 3 and 1 produce six `mock-a` and two `mock-b` completions, then stops the three processes. Leave `INFERGATE_MOCK_URL` unset when running the example manually so the two mocks retain their distinct addresses.
+
 ## Configuration
 
 The binary reads [gateway.example.yaml](configs/gateway.example.yaml) on startup. To customize it, copy it to `configs/local.yaml` and run the following command.
