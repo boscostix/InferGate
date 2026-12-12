@@ -20,7 +20,7 @@ func TestProbes(t *testing.T) {
 		{"POST", "/healthz", true, 405, ""},
 		{"GET", "/missing", true, 404, ""},
 	} {
-		r := Router(func() bool { return tc.ready })
+		r := Router(func() bool { return tc.ready }, nil)
 		w := httptest.NewRecorder()
 		r.ServeHTTP(w, httptest.NewRequest(tc.method, tc.path, nil))
 		if w.Code != tc.code {

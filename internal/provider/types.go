@@ -1,0 +1,123 @@
+package provider
+
+import (
+	"context"
+	"crypto/rand"
+	"errors"
+	"strings"
+	"time"
+)
+
+type Message struct {
+	Role    string `json:"role"`
+	Content string `json:"content"`
+}
+
+type Request struct {
+	Model       string    `json:"model"`
+	Messages    []Message `json:"messages"`
+	Temperature *float64  `json:"temperature,omitempty"`
+	MaxTokens   *int      `json:"max_tokens,omitempty"`
+	Stream      bool      `json:"stream"`
+}
+
+func (r Request) Validate(limit int) error {
+	if strings.TrimSpace(r.Model) == "" {
+		return Invalid("model is required")
+	}
+	if len(r.Messages) == 0 {
+		return Invalid("messages must contain at least one message")
+	}
+	for _, m := range r.Messages {
+		switch m.Role {
+		case "system", "assistant", "user":
+		default:
+			return Invalid("role must be system, user or assistant")
+		}
+		if strings.TrimSpace(m.Content) == "" {
+			return Invalid("message content must be non-empty text")
+		}
+	}
+	if t := r.Temperature; t != nil && (*t < 0 || *t > 2) {
+		return Invalid("temperature must be between 0 and 2")
+	}
+	if n := r.MaxTokens; n != nil && (*n < 1 || *n > limit) {
+		return Invalid("max_tokens must be positive and within the configured output limit")
+	}
+	return nil
+}
+
+type Choice struct {
+	Index        int     `json:"index"`
+	Message      Message `json:"message"`
+	FinishReason string  `json:"finish_reason"`
+}
+
+type Usage struct {
+	Prompt     int `json:"prompt_tokens"`
+	Completion int `json:"completion_tokens"`
+	Total      int `json:"total_tokens"`
+}
+
+type Response struct {
+	ID      string   `json:"id"`
+	Object  string   `json:"object"`
+	Created int64    `json:"created"`
+	Model   string   `json:"model"`
+	Choices []Choice `json:"choices"`
+	Usage   Usage    `json:"usage"`
+}
+
+func (r *Response) Stamp() {
+	r.ID = "chatcmpl-" + rand.Text()
+	r.Created = time.Now().Unix()
+	r.Object = "chat.completion"
+}
+
+type Capabilities struct{ Chat, Streaming bool }
+type Provider interface {
+	Name() string
+	Complete(context.Context, Request) (Response, error)
+	HealthCheck(context.Context) error
+	Capabilities() Capabilities
+}
+
+type Error struct {
+	Status  int    `json:"-"`
+	Type    string `json:"type"`
+	Message string `json:"message"`
+}
+
+func (e *Error) Error() string      { return e.Message }
+func Invalid(message string) *Error { return &Error{400, "invalid_request_error", message} }
+func Failure(status int) *Error {
+	switch status {
+	case 400, 422:
+		return Invalid("provider rejected the request")
+	case 401:
+		return &Error{401, "authentication_error", "authentication failed"}
+	case 403:
+		return &Error{403, "permission_error", "operation forbidden"}
+	case 404:
+		return &Error{404, "model_not_found", "unknown model"}
+	case 429:
+		return &Error{429, "rate_limit_error", "rate limit exceeded"}
+	case 502, 503:
+		return &Error{503, "service_unavailable", "no healthy provider available"}
+	case 408, 504:
+		return &Error{504, "timeout_error", "upstream timed out"}
+	default:
+		return &Error{500, "server_error", "completion failed"}
+	}
+}
+
+func Normalize(err error) *Error {
+	var e *Error
+	if errors.As(err, &e) {
+		return e
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return Failure(504)
+	}
+	return Failure(500)
+}

@@ -1,9 +1,13 @@
-.PHONY: run build test test-race lint format docker-up docker-down
+.PHONY: mock run build test test-race lint format docker-up docker-down
 
 run: build
 	./bin/gateway
 
+mock:
+	go run ./cmd/mock-provider
+
 build:
+	go build -trimpath -o bin/mock-provider ./cmd/mock-provider
 	go build -trimpath -o bin/gateway ./cmd/gateway
 
 test:

@@ -28,6 +28,11 @@ func main() {
 		os.Exit(1)
 	}
 	level.Set(cfg.Level())
+	reg, err := cfg.Registry()
+	if err != nil {
+		slog.Error("invalid provider configuration", "error", err)
+		os.Exit(1)
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	ln, err := net.Listen("tcp", cfg.Address())
@@ -35,10 +40,11 @@ func main() {
 		slog.Error("listen failed", "error", err)
 		os.Exit(1)
 	}
-	handler := api.Router(func() bool { return ctx.Err() == nil })
 	timeout := cfg.Server.RequestTimeout
+	chat := api.NewChat(reg, cfg.Limits.Body, cfg.Limits.Tokens, timeout, os.Getenv("INFERGATE_API_KEY"))
+	handler := api.Router(func() bool { return ctx.Err() == nil }, chat)
 	server := &http.Server{
-		Handler:           http.TimeoutHandler(handler, timeout, "request timed out"),
+		Handler:           handler,
 		ReadHeaderTimeout: min(5*time.Second, timeout),
 		ReadTimeout:       timeout,
 		WriteTimeout:      timeout + time.Second,

@@ -15,7 +15,10 @@ import (
 )
 
 type Config struct {
-	Server struct {
+	Limits    Limits     `yaml:"limits"`
+	Providers []Provider `yaml:"providers"`
+	Models    []Model    `yaml:"models"`
+	Server    struct {
 		Host            string        `yaml:"host"`
 		Port            int           `yaml:"port"`
 		RequestTimeout  time.Duration `yaml:"request_timeout"`

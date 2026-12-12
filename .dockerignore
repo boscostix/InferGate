@@ -4,3 +4,4 @@
 !cmd
 !internal
 !configs/gateway.example.yaml
+!configs/mock.example.yaml

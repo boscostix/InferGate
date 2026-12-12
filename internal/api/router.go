@@ -7,7 +7,7 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-func Router(ready func() bool) http.Handler {
+func Router(ready func() bool, chat *Chat) http.Handler {
 	r := chi.NewRouter()
 	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) { probe(w, http.StatusOK, "healthy") })
 	r.Get("/readyz", func(w http.ResponseWriter, _ *http.Request) {
@@ -17,6 +17,9 @@ func Router(ready func() bool) http.Handler {
 		}
 		probe(w, http.StatusOK, "ready")
 	})
+	if chat != nil {
+		r.Mount("/v1", chat.routes())
+	}
 	return r
 }
 

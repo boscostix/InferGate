@@ -1,6 +1,7 @@
 package config
 
 import (
+	"crypto/rand"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -74,5 +75,47 @@ func TestInvalidYAML(t *testing.T) {
 		if _, err := Load(path); err == nil {
 			t.Errorf("accepted invalid YAML %q", input)
 		}
+	}
+}
+
+func TestRegistryConfig(t *testing.T) {
+	cleanEnv(t)
+	t.Setenv("INFERGATE_MOCK_URL", "")
+	for _, change := range []func(*Config){
+		func(c *Config) { c.Providers[0].Weight = 0 },
+		func(c *Config) { c.Providers[0].ID = "ollama" },
+		func(c *Config) { c.Providers[0].Base = "file:///tmp" },
+		func(c *Config) { c.Providers[0].Type = "unknown" },
+		func(c *Config) { c.Models[0].Endpoints[0].Provider = "missing" },
+		func(c *Config) { c.Models[1].Alias = "auto" },
+		func(c *Config) { c.Limits.Tokens = 0 },
+		func(c *Config) { c.Limits.Body = 0 },
+	} {
+		c, err := Load(example)
+		if err != nil {
+			t.Fatal(err)
+		}
+		change(&c)
+		if _, err := c.Registry(); err == nil {
+			t.Error("accepted invalid configuration")
+		}
+	}
+	c, err := Load(example)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("INFERGATE_API_KEY", "")
+	t.Setenv("OPENAI_API_KEY", "")
+	c.Providers[1].Enabled = true
+	if _, err := c.Registry(); err == nil {
+		t.Error("accepted unprotected real provider")
+	}
+	t.Setenv("INFERGATE_API_KEY", rand.Text())
+	if _, err := c.Registry(); err == nil {
+		t.Error("accepted missing upstream key")
+	}
+	t.Setenv("OPENAI_API_KEY", rand.Text())
+	if _, err := c.Registry(); err != nil {
+		t.Fatal(err)
 	}
 }

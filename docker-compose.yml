@@ -1,9 +1,25 @@
 services:
+  mock:
+    build: .
+    entrypoint: ["/app/mock-provider"]
+    environment:
+      INFERGATE_MOCK_ADDR: "0.0.0.0:8081"
+    read_only: true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/healthz"]
+      interval: 2s
+      timeout: 2s
+      retries: 5
   gateway:
+    depends_on:
+      mock:
+        condition: service_healthy
     build: .
     ports:
       - "127.0.0.1:${INFERGATE_SERVER_PORT:-8080}:8080"
     environment:
+      INFERGATE_API_KEY: ${INFERGATE_API_KEY:-}
+      INFERGATE_MOCK_URL: http://mock:8081
       INFERGATE_TELEMETRY_LOG_LEVEL: ${INFERGATE_TELEMETRY_LOG_LEVEL:-info}
     read_only: true
     stop_grace_period: 35s

@@ -5,3 +5,36 @@ server:
   shutdown_timeout: 30s
 telemetry:
   log_level: info
+limits:
+  max_request_body_bytes: 1048576
+  max_output_tokens: 4096
+providers:
+  - id: mock
+    type: mock
+    base_url: http://127.0.0.1:8081
+    enabled: true
+    weight: 1
+  - id: openai
+    type: openai
+    base_url: https://api.openai.com
+    api_key_env: OPENAI_API_KEY
+    enabled: false
+    weight: 1
+  - id: ollama
+    type: ollama
+    base_url: http://127.0.0.1:11434
+    enabled: false
+    weight: 1
+models:
+  - alias: auto
+    endpoints:
+      - provider: mock
+        model: mock-model
+  - alias: gpt
+    endpoints:
+      - provider: openai
+        model: gpt-4o-mini
+  - alias: local
+    endpoints:
+      - provider: ollama
+        model: llama3.2

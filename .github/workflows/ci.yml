@@ -21,5 +21,12 @@ jobs:
         run: |
           curl -fsS http://127.0.0.1:8080/healthz | jq -e '.status == "healthy"'
           curl -fsS http://127.0.0.1:8080/readyz | jq -e '.status == "ready"'
+      - name: Forward a completion to the mock provider
+        run: |
+          curl -fsS http://127.0.0.1:8080/v1/models | jq -e '.data[0].id == "auto"'
+          curl -fsS http://127.0.0.1:8080/v1/chat/completions \
+            -H 'Content-Type: application/json' \
+            -d '{"model":"auto","messages":[{"role":"user","content":"x"}],"max_tokens":3}' |
+            jq -e '.model == "mock-model" and .usage.completion_tokens == 3 and .choices[0].finish_reason == "length"'
       - if: always()
         run: make docker-down

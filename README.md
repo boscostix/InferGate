@@ -2,38 +2,57 @@
 
 [![CI](https://github.com/boscostix/InferGate/actions/workflows/ci.yml/badge.svg)](https://github.com/boscostix/InferGate/actions/workflows/ci.yml)
 
-InferGate is a Go project for routing LLM inference requests through one OpenAI-compatible API. **Iteration 0** provides the HTTP service, startup validation, JSON logs, health probes and graceful shutdown. Inference requests and provider integrations are planned for iteration 1.
+InferGate routes text chat requests to a standalone mock, OpenAI or Ollama through an OpenAI-compatible HTTP API. **Iteration 1** supports non-streaming completions, model discovery, configurable aliases and normalized errors.
 
 ```mermaid
 flowchart LR
-    YAML[Configuration file] --> Config[Validate settings]
-    Env[Environment overrides] --> Config
-    Config --> Server[Go HTTP server]
-    Server --> Chi[Chi router]
-    Chi --> Health[GET /healthz]
-    Chi --> Ready[GET /readyz]
+    Client --> Gateway[Go HTTP gateway]
+    Gateway --> Registry[Model and provider registry]
+    Registry --> Mock[Standalone mock]
+    Registry --> OpenAI
+    Registry --> Ollama
 ```
 
 ## Quick start
 
-From the repository root, use Go 1.27.1 and Make.
+From the repository root, run `make docker-up` with Docker Compose v2 or later. This starts a mock and a gateway on a private network and publishes the gateway on host loopback. No credentials, model downloads or external API calls are required.
+
+For native development with Go 1.27.1, run `make mock` and `make run` in separate terminals.
 
 ```sh
-make run
+curl -fsS http://127.0.0.1:8080/v1/models
+curl -fsS http://127.0.0.1:8080/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"auto","messages":[{"role":"user","content":"Hello"}],"max_tokens":3,"temperature":0.7,"stream":false}'
 ```
 
-Or use Docker with Compose v2 and run `make docker-up`. Either option listens on the host at 127.0.0.1 port 8080. No credentials or databases are needed.
+The default alias `auto` resolves to `mock-model`. The example returns three simulated tokens and `finish_reason` set to `length`. Every completion includes a generated ID, a Unix timestamp, the resolved model, choices and usage.
 
-In another terminal, check both endpoints.
+- `GET /v1/models` lists aliases with at least one enabled chat provider.
+- `POST /v1/chat/completions` requires a model and one or more text messages with role `system`, `user` or `assistant`. Temperature is optional and ranges from 0 to 2. The default output cap is 4096 tokens. Use a smaller positive `max_tokens` to reduce it. Omit `stream` or set it to false.
+- Errors contain `error.type` and `error.message`. Status codes include 400 for invalid requests, 401 for failed authentication, 403 for forbidden operations, 404 for unknown aliases, 429 for rate limiting, 500 for internal failures, 503 for unavailable providers and 504 for upstream timeouts.
+- `GET /healthz` and `GET /readyz` report process state independently of upstream availability. Both remain public.
 
-```sh
-curl -fsS http://127.0.0.1:8080/healthz
-# {"status":"healthy","version":"0.1.0"}
-curl -fsS http://127.0.0.1:8080/readyz
-# {"status":"ready","version":"0.1.0"}
-```
+Stop Compose with `make docker-down` or native processes with Ctrl+C. On SIGINT or SIGTERM the gateway stops accepting traffic and allows active requests up to 30 seconds to finish.
 
-Stop with Ctrl+C or `make docker-down`. On SIGINT or SIGTERM, readiness changes to HTTP 503 and the listener closes. Active requests have up to 30 seconds to finish. Probes sent after the listener closes cannot connect.
+## Connect a real provider
+
+Use the native gateway for these steps. Copy `configs/gateway.example.yaml` to `configs/local.yaml` and set `enabled: true` for the desired provider. Keep `auto` pointed at the mock unless you want those requests sent elsewhere.
+
+| Alias | Provider | Setup |
+| --- | --- | --- |
+| `local` | [Ollama](https://docs.ollama.com/api/chat) | Start Ollama on port 11434. Set the local endpoint model to a tag from `ollama list`. |
+| `gpt` | [OpenAI](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) | Supply `OPENAI_API_KEY` through the environment and select an available chat model. Requests can incur charges. |
+
+Set a separate `INFERGATE_API_KEY` in the gateway environment, then start with `INFERGATE_CONFIG=configs/local.yaml make run`. Send the gateway key with both API calls using `-H "Authorization: Bearer $INFERGATE_API_KEY"` and change the request model to the desired alias. Keep credentials out of YAML and source control. Setting the gateway key also protects mock-only deployments.
+
+## Standalone mock
+
+Copy [mock.example.yaml](configs/mock.example.yaml) to `configs/mock.local.yaml` and run `INFERGATE_MOCK_CONFIG=configs/mock.local.yaml make mock`. The default listener is 127.0.0.1 on port 8081. Use `INFERGATE_MOCK_ADDR` to change it and `INFERGATE_MOCK_URL` to point the gateway at the new address.
+
+The mock estimates prompt usage by counting words. You can tune latency, first-token delay, tokens per second and output length. Failure, rate limit, unavailable and timeout probabilities select mutually exclusive 500, 429, 503 and delayed 504 outcomes. Their sum must stay at or below one. To exercise gateway deadlines, use a mock timeout longer than the gateway request timeout. Equal seeds reproduce outcomes in request arrival order.
+
+To test slow streams or interrupted connections, send a request directly to the native mock on port 8081 with `stream: true` and set `slow_probability` or `disconnect_probability`. Only the standalone mock emits SSE in this iteration.
 
 ## Configuration
 
@@ -53,15 +72,18 @@ Environment variables override YAML values. Unknown YAML fields, multiple docume
 | server.shutdown_timeout | INFERGATE_SERVER_SHUTDOWN_TIMEOUT | 30s | Positive Go duration |
 | telemetry.log_level | INFERGATE_TELEMETRY_LOG_LEVEL | info | debug, info, warn, error |
 
-Compose uses the bundled file, binds to all interfaces inside the container and publishes only on host loopback. It accepts the port override for the host port and forwards the log level. The internal port stays at 8080.
+The limits section sets the maximum request size (1 MiB by default) and output tokens. Configure provider URLs without the API route suffix. Credentialed providers require HTTPS. Model endpoints refer to provider IDs.
+
+Compose uses the bundled file, binds to all interfaces inside the container and publishes only on host loopback. It accepts the port override for the host port and forwards the log level and gateway key. The internal port stays at 8080.
 
 ## Development
 
 | Command | Purpose |
 | --- | --- |
-| `make build` | Compile to `bin/gateway` |
-| `make run` | Build and start in the foreground |
-| `make test` | Run configuration, probe and HTTP shutdown tests |
+| `make build` | Compile both commands to `bin/` |
+| `make run` | Build and start the gateway in the foreground |
+| `make mock` | Run the standalone mock |
+| `make test` | Run all tests using local HTTP servers |
 | `make test-race` | Run tests with the Go race detector and a C compiler |
 | `make lint` | Run go vet and a pinned golangci-lint through go run |
 | `make format` | Format Go sources |
@@ -74,5 +96,6 @@ GitHub Actions runs these checks on pushes and pull requests, including live pro
 
 - [HTTP service lifecycle](docs/decisions/0001-http.md)
 - [Startup configuration](docs/decisions/0002-config.md)
+- [Provider selection and authentication](docs/decisions/0003-providers.md)
 
-This development service exposes only the two probes. Readiness currently reflects process state. Future iterations add providers, streaming, routing, fault tolerance, quotas, tenant accounting, observability and benchmarks.
+The gateway uses the first eligible configured endpoint. Streaming and concurrency controls are planned for iteration 2, followed by routing algorithms, resilience, quotas and tenant management.
