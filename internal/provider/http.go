@@ -14,7 +14,7 @@ import (
 
 type adapter struct {
 	id, base, key, health string
-	client                *http.Client
+	client, probeClient   *http.Client
 	slots                 chan struct{}
 }
 
@@ -30,9 +30,14 @@ func NewHTTP(id, kind, base, key string, timeout time.Duration, concurrency int)
 	transport.TLSHandshakeTimeout = min(timeout, 10*time.Second)
 	transport.ResponseHeaderTimeout = timeout
 
+	probeTransport := transport.Clone()
+	probeTransport.MaxConnsPerHost = 1
 	a := adapter{id: id, base: strings.TrimRight(base, "/"), key: key, health: "/v1/models",
 		slots:  make(chan struct{}, concurrency),
 		client: &http.Client{Transport: transport, Timeout: timeout, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
+	probeClient := *a.client
+	probeClient.Transport = probeTransport
+	a.probeClient = &probeClient
 	switch kind {
 	case "ollama":
 		a.health = "/api/tags"
@@ -56,15 +61,22 @@ func (a adapter) request(ctx context.Context, path string, input any, consume fu
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	select {
-	case a.slots <- struct{}{}:
-		defer func() { <-a.slots }()
-	case <-ctx.Done():
-		return ctx.Err()
-	default:
-		return Overloaded()
-	}
+	// Probes have an independent connection pool. A busy provider must
+	// remain reachable when all inference slots are serving streams.
+	client := a.client
+	if input == nil {
+		client = a.probeClient
+	} else {
+		select {
+		case a.slots <- struct{}{}:
+			defer func() { <-a.slots }()
+		case <-ctx.Done():
+			return ctx.Err()
+		default:
+			return Overloaded()
+		}
 
+	}
 	method := http.MethodGet
 	var body io.Reader
 	if input != nil {
@@ -83,7 +95,7 @@ func (a adapter) request(ctx context.Context, path string, input any, consume fu
 	if a.key != "" {
 		req.Header.Set("Authorization", "Bearer "+a.key)
 	}
-	resp, err := a.client.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return transportError(err)
 	}
