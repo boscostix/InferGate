@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"net"
 	"os"
 	"strconv"
@@ -22,6 +23,10 @@ type Config struct {
 		Host            string        `yaml:"host"`
 		Port            int           `yaml:"port"`
 		RequestTimeout  time.Duration `yaml:"request_timeout"`
+		WriteTimeout    time.Duration `yaml:"write_timeout"`
+		MaxConcurrent   int           `yaml:"max_concurrent_requests"`
+		MaxQueue        int           `yaml:"max_queue_size"`
+		QueueTimeout    time.Duration `yaml:"queue_timeout"`
 		ShutdownTimeout time.Duration `yaml:"shutdown_timeout"`
 	} `yaml:"server"`
 	Telemetry struct {
@@ -47,13 +52,21 @@ func Load(path string) (Config, error) {
 	if v, ok := os.LookupEnv("INFERGATE_SERVER_HOST"); ok {
 		c.Server.Host = v
 	}
-	if v, ok := os.LookupEnv("INFERGATE_SERVER_PORT"); ok {
-		c.Server.Port, err = strconv.Atoi(v)
-		if err != nil {
-			return c, errors.New("INFERGATE_SERVER_PORT must be an integer")
+	for name, target := range map[string]*int{
+		"INFERGATE_SERVER_PORT":                    &c.Server.Port,
+		"INFERGATE_SERVER_MAX_CONCURRENT_REQUESTS": &c.Server.MaxConcurrent,
+		"INFERGATE_SERVER_MAX_QUEUE_SIZE":          &c.Server.MaxQueue,
+	} {
+		if v, ok := os.LookupEnv(name); ok {
+			*target, err = strconv.Atoi(v)
+			if err != nil {
+				return c, fmt.Errorf("%s must be an integer", name)
+			}
 		}
 	}
 	for name, target := range map[string]*time.Duration{
+		"INFERGATE_SERVER_WRITE_TIMEOUT":    &c.Server.WriteTimeout,
+		"INFERGATE_SERVER_QUEUE_TIMEOUT":    &c.Server.QueueTimeout,
 		"INFERGATE_SERVER_REQUEST_TIMEOUT":  &c.Server.RequestTimeout,
 		"INFERGATE_SERVER_SHUTDOWN_TIMEOUT": &c.Server.ShutdownTimeout,
 	} {
@@ -80,6 +93,15 @@ func (c Config) validate() error {
 	}
 	if s.RequestTimeout <= 0 {
 		return errors.New("server.request_timeout must be positive")
+	}
+	if s.WriteTimeout <= 0 || s.QueueTimeout <= 0 {
+		return errors.New("server.write_timeout and server.queue_timeout must be positive")
+	}
+	if s.MaxConcurrent < 1 || s.MaxQueue < 0 {
+		return errors.New("server.max_concurrent_requests must be positive and server.max_queue_size must be non-negative")
+	}
+	if s.MaxQueue > math.MaxInt-s.MaxConcurrent {
+		return errors.New("combined admission capacity is too large")
 	}
 	if s.ShutdownTimeout <= 0 {
 		return errors.New("server.shutdown_timeout must be positive")

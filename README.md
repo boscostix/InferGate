@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/boscostix/InferGate/actions/workflows/ci.yml/badge.svg)](https://github.com/boscostix/InferGate/actions/workflows/ci.yml)
 
-InferGate routes text chat requests to a standalone mock, OpenAI or Ollama through an OpenAI-compatible HTTP API. **Iteration 1** supports non-streaming completions, model discovery, configurable aliases and normalized errors.
+InferGate routes text chat requests to a standalone mock, OpenAI or Ollama through an OpenAI-compatible HTTP API. **Iteration 2** adds streaming completions, bounded admission and per-provider concurrency limits.
 
 ```mermaid
 flowchart LR
@@ -26,14 +26,26 @@ curl -fsS http://127.0.0.1:8080/v1/chat/completions \
   -d '{"model":"auto","messages":[{"role":"user","content":"Hello"}],"max_tokens":3,"temperature":0.7,"stream":false}'
 ```
 
-The default alias `auto` resolves to `mock-model`. The example returns three simulated tokens and `finish_reason` set to `length`. Every completion includes a generated ID, a Unix timestamp, the resolved model, choices and usage.
+The default alias `auto` resolves to `mock-model`. The example returns three simulated tokens and `finish_reason` set to `length`. Every non-streaming completion includes a generated ID, a Unix timestamp, the resolved model, choices and usage.
 
 - `GET /v1/models` lists aliases with at least one enabled chat provider.
-- `POST /v1/chat/completions` requires a model and one or more text messages with role `system`, `user` or `assistant`. Temperature is optional and ranges from 0 to 2. The default output cap is 4096 tokens. Use a smaller positive `max_tokens` to reduce it. Omit `stream` or set it to false.
-- Errors contain `error.type` and `error.message`. Status codes include 400 for invalid requests, 401 for failed authentication, 403 for forbidden operations, 404 for unknown aliases, 429 for rate limiting, 500 for internal failures, 503 for unavailable providers and 504 for upstream timeouts.
+- `POST /v1/chat/completions` requires a model and one or more text messages with role `system`, `user` or `assistant`. Temperature is optional and ranges from 0 to 2. The default output cap is 4096 tokens. Use a smaller positive `max_tokens` to reduce it. Omit `stream` for a single JSON response or enable streaming below.
+- Errors contain `error.type` and `error.message`. Status codes include 400 for invalid requests, 401 for failed authentication, 403 for forbidden operations, 404 for unknown aliases, 429 for rate limiting, 500 for internal failures, 503 for overload or unavailable providers and 504 for upstream timeouts.
 - `GET /healthz` and `GET /readyz` report process state independently of upstream availability. Both remain public.
 
 Stop Compose with `make docker-down` or native processes with Ctrl+C. On SIGINT or SIGTERM the gateway stops accepting traffic and allows active requests up to 30 seconds to finish.
+
+## Stream a completion
+
+Use `curl -N` to display each Server-Sent Event as it arrives.
+
+```sh
+curl -fsSN http://127.0.0.1:8080/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"auto","messages":[{"role":"user","content":"Hello"}],"stream":true}'
+```
+
+Read each `data:` JSON object and concatenate `choices[0].delta.content` in order. A chunk can contain only the assistant role or the finish reason. The request ID, creation time and resolved model stay constant. Success ends with a finish reason followed by `data: [DONE]`. Treat any stream missing this marker as incomplete. Before the first event, failures use the usual JSON error response. After output starts, failures end the stream and produce a structured warning. Closing the client cancels the active upstream request.
 
 ## Connect a real provider
 
@@ -52,7 +64,7 @@ Copy [mock.example.yaml](configs/mock.example.yaml) to `configs/mock.local.yaml`
 
 The mock estimates prompt usage by counting words. You can tune latency, first-token delay, tokens per second and output length. Failure, rate limit, unavailable and timeout probabilities select mutually exclusive 500, 429, 503 and delayed 504 outcomes. Their sum must stay at or below one. To exercise gateway deadlines, use a mock timeout longer than the gateway request timeout. Equal seeds reproduce outcomes in request arrival order.
 
-To test slow streams or interrupted connections, send a request directly to the native mock on port 8081 with `stream: true` and set `slow_probability` or `disconnect_probability`. Only the standalone mock emits SSE in this iteration.
+To test slow streams or interrupted connections, set `slow_probability` or `disconnect_probability` in the native mock configuration. Restart the mock, then send the streaming example through the native gateway.
 
 ## Configuration
 
@@ -69,8 +81,14 @@ Environment variables override YAML values. Unknown YAML fields, multiple docume
 | server.host | INFERGATE_SERVER_HOST | 127.0.0.1 | IP address or localhost |
 | server.port | INFERGATE_SERVER_PORT | 8080 | 1–65535 |
 | server.request_timeout | INFERGATE_SERVER_REQUEST_TIMEOUT | 120s | Positive Go duration |
+| server.write_timeout | INFERGATE_SERVER_WRITE_TIMEOUT | 10s | Positive duration per streaming write and flush |
+| server.max_concurrent_requests | INFERGATE_SERVER_MAX_CONCURRENT_REQUESTS | 1000 | Positive count per gateway replica |
+| server.max_queue_size | INFERGATE_SERVER_MAX_QUEUE_SIZE | 100 | Non-negative count, zero disables waiting |
+| server.queue_timeout | INFERGATE_SERVER_QUEUE_TIMEOUT | 2s | Positive maximum wait for a gateway slot |
 | server.shutdown_timeout | INFERGATE_SERVER_SHUTDOWN_TIMEOUT | 30s | Positive Go duration |
 | telemetry.log_level | INFERGATE_TELEMETRY_LOG_LEVEL | info | debug, info, warn, error |
+
+Streaming and standard chat requests share the same slots. Gateway requests beyond capacity can wait up to the queue timeout, subject to the total request deadline. Each provider has its own positive `max_concurrency` setting (100 in the example), shared across model aliases. A full gateway queue, an expired queue wait or a saturated provider returns HTTP 503 with `error.type` set to `overloaded`. Health probes and model discovery remain available.
 
 The limits section sets the maximum request size (1 MiB by default) and output tokens. Configure provider URLs without the API route suffix. Credentialed providers require HTTPS. Model endpoints refer to provider IDs.
 
@@ -97,5 +115,6 @@ GitHub Actions runs these checks on pushes and pull requests, including live pro
 - [HTTP service lifecycle](docs/decisions/0001-http.md)
 - [Startup configuration](docs/decisions/0002-config.md)
 - [Provider selection and authentication](docs/decisions/0003-providers.md)
+- [Streaming and concurrency](docs/decisions/0004-streaming.md)
 
-The gateway uses the first eligible configured endpoint. Streaming and concurrency controls are planned for iteration 2, followed by routing algorithms, resilience, quotas and tenant management.
+The gateway uses the first eligible configured endpoint. Routing algorithms, resilience, quotas and tenant management are planned for later iterations.

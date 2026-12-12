@@ -29,7 +29,10 @@ func gateway(t *testing.T, h http.Handler, key string, timeout time.Duration) ht
 	if err != nil {
 		t.Fatal(err)
 	}
-	return Router(func() bool { return true }, NewChat(reg, 512, 8, timeout, key))
+	cfg.Server.RequestTimeout = timeout
+	cfg.Limits.Body = 512
+	cfg.Limits.Tokens = 8
+	return Router(func() bool { return true }, NewChat(reg, cfg, key))
 }
 
 func call(h http.Handler, body, key string) *httptest.ResponseRecorder {
@@ -79,7 +82,7 @@ func TestGateway(t *testing.T) {
 func TestInvalidRequests(t *testing.T) {
 	h := gateway(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { t.Error("unexpected upstream call") }), "", time.Second)
 	for _, body := range []string{"{", "{}", requestBody + "{}", strings.Repeat(" ", 513) + requestBody,
-		strings.Replace(requestBody, "user", "unknown", 1), strings.Replace(requestBody, "false", "true", 1),
+		strings.Replace(requestBody, "user", "unknown", 1), strings.Replace(requestBody, "false", "9", 1),
 		strings.Replace(requestBody, ":2", ":9", 1),
 		strings.Replace(requestBody, "temperature", "other", 1), strings.Replace(requestBody, ":0", ":3", 1)} {
 		if w := call(h, body, ""); w.Code != 400 || !strings.Contains(w.Body.String(), "invalid_request_error") {

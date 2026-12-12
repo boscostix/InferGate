@@ -14,7 +14,7 @@ const example = "../../configs/gateway.example.yaml"
 
 func cleanEnv(t *testing.T) {
 	t.Helper()
-	for _, k := range []string{"SERVER_HOST", "SERVER_PORT", "SERVER_REQUEST_TIMEOUT", "SERVER_SHUTDOWN_TIMEOUT", "TELEMETRY_LOG_LEVEL"} {
+	for _, k := range []string{"SERVER_HOST", "SERVER_PORT", "SERVER_MAX_CONCURRENT_REQUESTS", "SERVER_MAX_QUEUE_SIZE", "SERVER_QUEUE_TIMEOUT", "SERVER_WRITE_TIMEOUT", "SERVER_REQUEST_TIMEOUT", "SERVER_SHUTDOWN_TIMEOUT", "TELEMETRY_LOG_LEVEL"} {
 		key := "INFERGATE_" + k
 		t.Setenv(key, "")
 		if err := os.Unsetenv(key); err != nil {
@@ -35,11 +35,18 @@ func TestLoad(t *testing.T) {
 	t.Setenv("INFERGATE_SERVER_HOST", "::1")
 	t.Setenv("INFERGATE_SERVER_PORT", "9000")
 	t.Setenv("INFERGATE_SERVER_REQUEST_TIMEOUT", "1m")
+	t.Setenv("INFERGATE_SERVER_WRITE_TIMEOUT", "5s")
+	t.Setenv("INFERGATE_SERVER_QUEUE_TIMEOUT", "50ms")
+	t.Setenv("INFERGATE_SERVER_MAX_QUEUE_SIZE", "0")
+	t.Setenv("INFERGATE_SERVER_MAX_CONCURRENT_REQUESTS", "12")
 	t.Setenv("INFERGATE_SERVER_SHUTDOWN_TIMEOUT", "500ms")
 	t.Setenv("INFERGATE_TELEMETRY_LOG_LEVEL", "DEBUG")
 	c, err = Load(example)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if c.Server.WriteTimeout != 5*time.Second || c.Server.QueueTimeout != 50*time.Millisecond || c.Server.MaxConcurrent != 12 || c.Server.MaxQueue != 0 {
+		t.Fatal("unexpected concurrency overrides")
 	}
 	if c.Address() != "[::1]:9000" || c.Server.RequestTimeout != time.Minute || c.Server.ShutdownTimeout != 500*time.Millisecond || c.Level() != slog.LevelDebug {
 		t.Fatalf("unexpected overrides: %+v", c)
@@ -50,6 +57,8 @@ func TestInvalidOverrides(t *testing.T) {
 	cleanEnv(t)
 	for _, tc := range []struct{ key, value string }{
 		{"SERVER_HOST", "bad host"}, {"SERVER_PORT", "0"}, {"SERVER_PORT", "65536"}, {"SERVER_PORT", "abc"},
+		{"SERVER_MAX_CONCURRENT_REQUESTS", "0"}, {"SERVER_MAX_QUEUE_SIZE", "-1"},
+		{"SERVER_WRITE_TIMEOUT", "0s"}, {"SERVER_QUEUE_TIMEOUT", "-1ms"},
 		{"SERVER_REQUEST_TIMEOUT", "-1s"}, {"SERVER_REQUEST_TIMEOUT", "10"}, {"SERVER_SHUTDOWN_TIMEOUT", "0s"}, {"TELEMETRY_LOG_LEVEL", "trace"},
 	} {
 		t.Run(tc.key+"/"+tc.value, func(t *testing.T) {
@@ -83,6 +92,7 @@ func TestRegistryConfig(t *testing.T) {
 	t.Setenv("INFERGATE_MOCK_URL", "")
 	for _, change := range []func(*Config){
 		func(c *Config) { c.Providers[0].Weight = 0 },
+		func(c *Config) { c.Providers[0].MaxConcurrency = 0 },
 		func(c *Config) { c.Providers[0].ID = "ollama" },
 		func(c *Config) { c.Providers[0].Base = "file:///tmp" },
 		func(c *Config) { c.Providers[0].Type = "unknown" },

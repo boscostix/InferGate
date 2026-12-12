@@ -46,7 +46,7 @@ func TestAdapters(t *testing.T) {
 				}
 			}))
 			defer server.Close()
-			p, err := NewHTTP(kind, kind, server.URL, key, time.Second)
+			p, err := NewHTTP(kind, kind, server.URL, key, time.Second, 5)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -73,7 +73,7 @@ func TestRegistry(t *testing.T) {
 	for i := range 24 {
 		wg.Go(func() {
 			id := fmt.Sprint(i)
-			p, err := NewHTTP(id, "mock", "http://localhost", "", time.Second)
+			p, err := NewHTTP(id, "mock", "http://localhost", "", time.Second, 5)
 			if err != nil {
 				t.Error(err)
 				return
@@ -95,7 +95,7 @@ func TestRegistry(t *testing.T) {
 	if err != nil || len(candidates) != 12 {
 		t.Fatal("wrong candidate count")
 	}
-	if _, err := reg.Candidates("auto", Capabilities{Streaming: true}); err == nil {
-		t.Error("unsupported capability")
+	if _, err := reg.Candidates("auto", Capabilities{Streaming: true}); err != nil {
+		t.Error("expected streaming capability")
 	}
 }

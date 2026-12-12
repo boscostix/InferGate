@@ -28,5 +28,16 @@ jobs:
             -H 'Content-Type: application/json' \
             -d '{"model":"auto","messages":[{"role":"user","content":"x"}],"max_tokens":3}' |
             jq -e '.model == "mock-model" and .usage.completion_tokens == 3 and .choices[0].finish_reason == "length"'
+      - name: Verify streamed chunks and termination
+        run: |
+          curl -fsSN --max-time 15 http://127.0.0.1:8080/v1/chat/completions \
+            -H 'Content-Type: application/json' \
+            -d '{"model":"auto","messages":[{"role":"user","content":"x"}],"stream":true,"max_tokens":3}' |
+            jq -Rse '
+              split("\n") | map(select(startswith("data: "))) |
+              last == "data: [DONE]" and
+              (.[0:-1] | map(.[6:] | fromjson) |
+                length == 4 and all(.object == "chat.completion.chunk") and
+                last.choices[0].finish_reason == "length")'
       - if: always()
         run: make docker-down

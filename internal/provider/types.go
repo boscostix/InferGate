@@ -74,10 +74,20 @@ func (r *Response) Stamp() {
 	r.Object = "chat.completion"
 }
 
+// Delta is one ordered update to the single supported assistant choice.
+type Delta struct {
+	Role    string `json:"role,omitempty"`
+	Content string `json:"content,omitempty"`
+}
+
+// Emit runs synchronously. A non-nil error ends the upstream request.
+type Emit func(delta Delta, finishReason string) error
+
 type Capabilities struct{ Chat, Streaming bool }
 type Provider interface {
 	Name() string
 	Complete(context.Context, Request) (Response, error)
+	Stream(context.Context, Request, Emit) error
 	HealthCheck(context.Context) error
 	Capabilities() Capabilities
 }
@@ -90,6 +100,10 @@ type Error struct {
 
 func (e *Error) Error() string      { return e.Message }
 func Invalid(message string) *Error { return &Error{400, "invalid_request_error", message} }
+func Overloaded() *Error {
+	return &Error{503, "overloaded", "inference capacity exhausted"}
+}
+
 func Failure(status int) *Error {
 	switch status {
 	case 400, 422:

@@ -16,12 +16,13 @@ type Limits struct {
 }
 
 type Provider struct {
-	ID      string `yaml:"id"`
-	Type    string `yaml:"type"`
-	Base    string `yaml:"base_url"`
-	KeyEnv  string `yaml:"api_key_env"`
-	Enabled bool   `yaml:"enabled"`
-	Weight  int    `yaml:"weight"`
+	ID             string `yaml:"id"`
+	Type           string `yaml:"type"`
+	Base           string `yaml:"base_url"`
+	KeyEnv         string `yaml:"api_key_env"`
+	Enabled        bool   `yaml:"enabled"`
+	MaxConcurrency int    `yaml:"max_concurrency"`
+	Weight         int    `yaml:"weight"`
 }
 
 type Model struct {
@@ -60,7 +61,7 @@ func (c Config) Registry() (*provider.Registry, error) {
 				}
 			}
 		}
-		a, err := provider.NewHTTP(p.ID, p.Type, p.Base, key, c.Server.RequestTimeout)
+		a, err := provider.NewHTTP(p.ID, p.Type, p.Base, key, c.Server.RequestTimeout, p.MaxConcurrency)
 		if err != nil {
 			return nil, err
 		}

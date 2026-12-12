@@ -41,7 +41,7 @@ func main() {
 		os.Exit(1)
 	}
 	timeout := cfg.Server.RequestTimeout
-	chat := api.NewChat(reg, cfg.Limits.Body, cfg.Limits.Tokens, timeout, os.Getenv("INFERGATE_API_KEY"))
+	chat := api.NewChat(reg, cfg, os.Getenv("INFERGATE_API_KEY"))
 	handler := api.Router(func() bool { return ctx.Err() == nil }, chat)
 	server := &http.Server{
 		Handler:           handler,

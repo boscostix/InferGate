@@ -9,21 +9,52 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/boscostix/InferGate/internal/config"
 	"github.com/boscostix/InferGate/internal/provider"
 	"github.com/go-chi/chi/v5"
 )
 
 type Chat struct {
-	registry   *provider.Registry
-	bodyLimit  int64
-	tokenLimit int
-	timeout    time.Duration
-	key        string
-	created    int64
+	registry        *provider.Registry
+	bodyLimit       int64
+	tokenLimit      int
+	timeout         time.Duration
+	key             string
+	created         int64
+	writeTimeout    time.Duration
+	queueTimeout    time.Duration
+	slots, admitted chan struct{}
 }
 
-func NewChat(reg *provider.Registry, body int64, tokens int, timeout time.Duration, key string) *Chat {
-	return &Chat{reg, body, tokens, timeout, key, time.Now().Unix()}
+func NewChat(reg *provider.Registry, cfg config.Config, key string) *Chat {
+	return &Chat{
+		registry: reg, bodyLimit: cfg.Limits.Body, tokenLimit: cfg.Limits.Tokens,
+		timeout: cfg.Server.RequestTimeout, key: key, created: time.Now().Unix(),
+		writeTimeout: cfg.Server.WriteTimeout, queueTimeout: cfg.Server.QueueTimeout,
+		slots:    make(chan struct{}, cfg.Server.MaxConcurrent),
+		admitted: make(chan struct{}, cfg.Server.MaxConcurrent+cfg.Server.MaxQueue),
+	}
+}
+
+func (c *Chat) acquire(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	select {
+	case c.slots <- struct{}{}:
+		return nil
+	default:
+	}
+	timer := time.NewTimer(c.queueTimeout)
+	defer timer.Stop()
+	select {
+	case c.slots <- struct{}{}:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return provider.Overloaded()
+	}
 }
 
 func (c *Chat) routes() http.Handler {
@@ -64,6 +95,18 @@ func (c *Chat) models(w http.ResponseWriter, _ *http.Request) {
 func (c *Chat) complete(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), c.timeout)
 	defer cancel()
+	// Bound active and waiting requests before reading. Decode before waiting
+	// for an active slot so net/http can observe HTTP/1 client disconnects.
+	select {
+	case c.admitted <- struct{}{}:
+		defer func() { <-c.admitted }()
+	default:
+		if r.ProtoMajor == 1 {
+			w.Header().Set("Connection", "close")
+		}
+		writeError(w, provider.Overloaded())
+		return
+	}
 	var req provider.Request
 	if err := decodeRequest(http.MaxBytesReader(w, r.Body, c.bodyLimit), &req); err != nil {
 		var tooLarge *http.MaxBytesError
@@ -74,10 +117,6 @@ func (c *Chat) complete(w http.ResponseWriter, r *http.Request) {
 		writeError(w, provider.Invalid("expected a single JSON object with supported chat fields"))
 		return
 	}
-	if req.Stream {
-		writeError(w, provider.Invalid("stream must be false"))
-		return
-	}
 	if err := req.Validate(c.tokenLimit); err != nil {
 		writeError(w, err)
 		return
@@ -86,13 +125,22 @@ func (c *Chat) complete(w http.ResponseWriter, r *http.Request) {
 		limit := c.tokenLimit
 		req.MaxTokens = &limit
 	}
-	targets, err := c.registry.Candidates(req.Model, provider.Capabilities{Chat: true})
+	targets, err := c.registry.Candidates(req.Model, provider.Capabilities{Chat: true, Streaming: req.Stream})
 	if err != nil {
 		writeError(w, err)
 		return
 	}
+	if err := c.acquire(ctx); err != nil {
+		writeError(w, err)
+		return
+	}
+	defer func() { <-c.slots }()
 	target := targets[0]
 	req.Model = target.Model
+	if req.Stream {
+		c.stream(ctx, w, target.Provider, req)
+		return
+	}
 	out, err := target.Provider.Complete(ctx, req)
 	if err != nil {
 		writeError(w, err)
