@@ -93,15 +93,20 @@ type Provider interface {
 }
 
 type Error struct {
-	Status  int    `json:"-"`
-	Type    string `json:"type"`
-	Message string `json:"message"`
+	RetryAt        time.Time `json:"-"`
+	ambiguous      bool
+	upstreamStatus int
+	Status         int    `json:"-"`
+	Type           string `json:"type"`
+	Message        string `json:"message"`
 }
 
-func (e *Error) Error() string      { return e.Message }
-func Invalid(message string) *Error { return &Error{400, "invalid_request_error", message} }
+func (e *Error) Error() string { return e.Message }
+func Invalid(message string) *Error {
+	return &Error{Status: 400, Type: "invalid_request_error", Message: message}
+}
 func Overloaded() *Error {
-	return &Error{503, "overloaded", "inference capacity exhausted"}
+	return &Error{Status: 503, Type: "overloaded", Message: "inference capacity exhausted"}
 }
 
 func Failure(status int) *Error {
@@ -109,19 +114,22 @@ func Failure(status int) *Error {
 	case 400, 422:
 		return Invalid("provider rejected the request")
 	case 401:
-		return &Error{401, "authentication_error", "authentication failed"}
+		return &Error{Status: 401, Type: "authentication_error", Message: "authentication failed"}
 	case 403:
-		return &Error{403, "permission_error", "operation forbidden"}
+		return &Error{Status: 403, Type: "permission_error", Message: "operation forbidden"}
 	case 404:
-		return &Error{404, "model_not_found", "unknown model"}
+		return &Error{Status: 404, Type: "model_not_found", Message: "unknown model"}
 	case 429:
-		return &Error{429, "rate_limit_error", "rate limit exceeded"}
+		return &Error{Status: 429, Type: "rate_limit_error", Message: "rate limit exceeded"}
 	case 502, 503:
-		return &Error{503, "service_unavailable", "no healthy provider available"}
+		return &Error{Status: 503, Type: "service_unavailable", Message: "no healthy provider available"}
 	case 408, 504:
-		return &Error{504, "timeout_error", "upstream timed out"}
+		return &Error{Status: 504, Type: "timeout_error", Message: "upstream timed out"}
 	default:
-		return &Error{500, "server_error", "completion failed"}
+		if status >= 400 && status < 500 {
+			return Invalid("provider rejected the request")
+		}
+		return &Error{Status: 500, Type: "server_error", Message: "completion failed"}
 	}
 }
 
@@ -134,4 +142,32 @@ func Normalize(err error) *Error {
 		return Failure(504)
 	}
 	return Failure(500)
+}
+
+// Retryable distinguishes explicit upstream rejections from lost responses
+// to requests which might already have incurred an inference charge.
+func (e *Error) Retryable(retryAmbiguous bool) bool {
+	if e.Type == "overloaded" || (e.ambiguous && !retryAmbiguous) {
+		return false
+	}
+	status := e.upstreamStatus
+	if status == 0 {
+		status = e.Status
+	}
+	switch status {
+	case 408, 429, 500, 502, 503, 504:
+		return true
+	default:
+		return false
+	}
+}
+
+func ambiguous(err error) error {
+	var e *Error
+	if !errors.As(err, &e) {
+		return err
+	}
+	copy := *e
+	copy.ambiguous = true
+	return &copy
 }

@@ -32,7 +32,7 @@ func (a *compatible) Complete(ctx context.Context, r Request) (Response, error) 
 		return Response{}, err
 	}
 	if len(out.Choices) == 0 || out.Choices[0].Message.Role != "assistant" || out.Choices[0].FinishReason == "" {
-		return Response{}, Failure(500)
+		return Response{}, ambiguous(Failure(500))
 	}
 	out.Model = r.Model
 	out.Stamp()

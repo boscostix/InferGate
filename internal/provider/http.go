@@ -8,7 +8,10 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptrace"
+	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -95,15 +98,25 @@ func (a adapter) request(ctx context.Context, path string, input any, consume fu
 	if a.key != "" {
 		req.Header.Set("Authorization", "Bearer "+a.key)
 	}
-	resp, err := client.Do(req)
+	var dispatched atomic.Bool
+	trace := &httptrace.ClientTrace{WroteHeaders: func() { dispatched.Store(true) }}
+	resp, err := client.Do(req.WithContext(httptrace.WithClientTrace(ctx, trace)))
 	if err != nil {
+		if dispatched.Load() {
+			return ambiguous(transportError(err))
+		}
 		return transportError(err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != 200 {
-		return Failure(resp.StatusCode)
+		failure := Failure(resp.StatusCode)
+		failure.upstreamStatus = resp.StatusCode
+		if resp.StatusCode == 429 || resp.StatusCode == 503 {
+			failure.RetryAt = retryAfter(resp.Header.Get("Retry-After"), time.Now())
+		}
+		return failure
 	}
-	return consume(resp.Body)
+	return ambiguous(consume(resp.Body))
 }
 
 func (a adapter) do(ctx context.Context, path string, input, output any) error {
@@ -132,4 +145,16 @@ func transportError(err error) error {
 		return Failure(504)
 	}
 	return Failure(503)
+}
+
+// Retry-After is scoped to the responding provider. Never relay arbitrary
+// upstream headers to another provider or the client.
+func retryAfter(value string, now time.Time) time.Time {
+	if seconds, err := strconv.ParseUint(value, 10, 32); err == nil {
+		return now.Add(time.Duration(seconds) * time.Second)
+	}
+	if date, err := http.ParseTime(value); err == nil && date.After(now) {
+		return date
+	}
+	return time.Time{}
 }

@@ -33,7 +33,7 @@ func (a *ollama) Complete(ctx context.Context, r Request) (Response, error) {
 		return Response{}, err
 	}
 	if !result.Done || result.Message.Role != "assistant" {
-		return Response{}, Failure(500)
+		return Response{}, ambiguous(Failure(500))
 	}
 	if result.Reason == "" {
 		result.Reason = "stop"
