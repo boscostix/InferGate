@@ -1,0 +1,10 @@
+/bin/
+/tmp/
+.env
+.env.*
+!.env.example
+/configs/*.yaml
+!/configs/gateway.example.yaml
+*.key
+*.pem
+.DS_Store

@@ -1,0 +1,25 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - run: make format && git diff --exit-code
+      - run: make lint
+      - run: make build
+      - run: make test
+      - run: make test-race
+      - run: make docker-up
+      - name: Check container probes
+        run: |
+          curl -fsS http://127.0.0.1:8080/healthz | jq -e '.status == "healthy"'
+          curl -fsS http://127.0.0.1:8080/readyz | jq -e '.status == "ready"'
+      - if: always()
+        run: make docker-down

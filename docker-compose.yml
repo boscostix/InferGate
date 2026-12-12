@@ -1,0 +1,14 @@
+services:
+  gateway:
+    build: .
+    ports:
+      - "127.0.0.1:${INFERGATE_SERVER_PORT:-8080}:8080"
+    environment:
+      INFERGATE_TELEMETRY_LOG_LEVEL: ${INFERGATE_TELEMETRY_LOG_LEVEL:-info}
+    read_only: true
+    stop_grace_period: 35s
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/readyz"]
+      interval: 3s
+      timeout: 2s
+      retries: 5
