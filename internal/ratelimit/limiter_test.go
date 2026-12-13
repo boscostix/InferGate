@@ -20,7 +20,7 @@ func replica(t *testing.T, tenant string, rpm, tpm int) *Limiter {
 	if addr == "" {
 		t.Skip("set INFERGATE_TEST_REDIS_ADDRESS for Redis integration tests")
 	}
-	c := redis.NewClient(&redis.Options{Addr: addr, MaxRetries: -1})
+	c := redis.NewClient(&redis.Options{Addr: addr, PoolSize: 8, MaxActiveConns: 8, MaxRetries: -1})
 	t.Cleanup(func() { _ = c.Close() })
 	return New(c, tenant, rpm, tpm, time.Minute)
 }
