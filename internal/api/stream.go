@@ -72,7 +72,11 @@ func (c *Chat) stream(ctx context.Context, w http.ResponseWriter, p streamSource
 	if reservation != nil {
 		req.StreamUsage = &usage
 	}
+	startedAt := time.Now()
 	err := p.Stream(ctx, req, func(delta provider.Delta, finish string) error {
+		if delta.Content != "" {
+			c.firstToken()
+		}
 		choice := streamChoice{Delta: delta}
 		if finish != "" {
 			choice.Finish = &finish
@@ -84,8 +88,10 @@ func (c *Chat) stream(ctx context.Context, w http.ResponseWriter, p streamSource
 		}
 		return send(data)
 	})
+	c.record(ctx, p.Name(), req.Model, usage, startedAt, err)
 	c.settle(ctx, reservation, usage, p.Name())
 	if err == nil {
+		c.finish(ctx, "success")
 		err = send([]byte("[DONE]"))
 	}
 	if err == nil || !started {

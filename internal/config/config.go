@@ -16,6 +16,7 @@ import (
 )
 
 type Config struct {
+	Tenancy      Tenancy      `yaml:"tenancy"`
 	RateLimiting RateLimiting `yaml:"rate_limiting"`
 	Redis        Redis        `yaml:"redis"`
 	Resilience   Resilience   `yaml:"resilience"`
@@ -40,6 +41,7 @@ type Config struct {
 
 func Load(path string) (Config, error) {
 	c := Config{
+		Tenancy:      Tenancy{Timeout: 3 * time.Second},
 		RateLimiting: RateLimiting{Tenant: "default", RPM: 600, TPM: 100000, FailClosed: true},
 		Redis:        Redis{Address: "127.0.0.1:6379", Timeout: 500 * time.Millisecond},
 		Routing:      defaultRouting(), Resilience: defaultResilience()}
@@ -104,6 +106,9 @@ func Load(path string) (Config, error) {
 	}
 	if v, ok := os.LookupEnv("INFERGATE_ROUTING_DEFAULT_STRATEGY"); ok {
 		c.Routing.DefaultStrategy = v
+	}
+	if err := c.configureTenancy(); err != nil {
+		return c, err
 	}
 	return c, c.validate()
 }

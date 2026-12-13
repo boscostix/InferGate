@@ -2,7 +2,6 @@ package api
 
 import (
 	"context"
-	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"io"
@@ -17,10 +16,13 @@ import (
 	"github.com/boscostix/InferGate/internal/ratelimit"
 	"github.com/boscostix/InferGate/internal/resilience"
 	"github.com/boscostix/InferGate/internal/routing"
+	"github.com/boscostix/InferGate/internal/tenant"
 	"github.com/go-chi/chi/v5"
 )
 
 type Chat struct {
+	platform        *platform
+	session         *session
 	limiter         *ratelimit.Limiter
 	quotas          config.RateLimiting
 	redisTimeout    time.Duration
@@ -72,15 +74,7 @@ func (c *Chat) acquire(ctx context.Context) error {
 
 func (c *Chat) routes() http.Handler {
 	r := chi.NewRouter()
-	r.Use(func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if c.key != "" && subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+c.key)) != 1 {
-				writeError(w, provider.Failure(401))
-				return
-			}
-			next.ServeHTTP(w, r)
-		})
-	})
+	r.Use(c.authenticate)
 	r.Get("/models", c.models)
 	r.Post("/chat/completions", c.complete)
 	return r
@@ -97,15 +91,20 @@ func writeError(w http.ResponseWriter, err error) {
 	writeJSON(w, e.Status, map[string]any{"error": e})
 }
 
-func (c *Chat) models(w http.ResponseWriter, _ *http.Request) {
+func (c *Chat) models(w http.ResponseWriter, r *http.Request) {
 	data := make([]map[string]any, 0)
+	id, _ := r.Context().Value(principalKey{}).(tenant.Tenant)
 	for _, name := range c.registry.Models() {
+		if c.platform != nil && !slices.Contains(id.Models, name) {
+			continue
+		}
 		data = append(data, map[string]any{"id": name, "object": "model", "created": c.created, "owned_by": "infergate"})
 	}
 	writeJSON(w, 200, map[string]any{"object": "list", "data": data})
 }
 
 func (c *Chat) complete(w http.ResponseWriter, r *http.Request) {
+	started := time.Now()
 	ctx, cancel := context.WithTimeout(r.Context(), c.timeout)
 	defer cancel()
 	// Bound active and waiting requests before reading. Decode before waiting
@@ -138,6 +137,11 @@ func (c *Chat) complete(w http.ResponseWriter, r *http.Request) {
 		limit := c.tokenLimit
 		req.MaxTokens = &limit
 	}
+	id, _ := ctx.Value(principalKey{}).(tenant.Tenant)
+	if c.platform != nil && !slices.Contains(id.Models, req.Model) {
+		writeError(w, provider.Failure(403))
+		return
+	}
 	targets, err := c.registry.Candidates(req.Model, provider.Capabilities{Chat: true, Streaming: req.Stream})
 	if err != nil {
 		writeError(w, err)
@@ -148,7 +152,12 @@ func (c *Chat) complete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer func() { <-c.slots }()
-	c.dispatch(ctx, w, req, targets)
+	scoped := *c
+	if !scoped.start(ctx, w, id, req.Model, started) {
+		return
+	}
+	defer scoped.finish(ctx, "failed")
+	scoped.dispatch(ctx, w, req, targets)
 }
 
 // All attempts share one deadline and gateway slot. Each attempt releases
@@ -156,7 +165,7 @@ func (c *Chat) complete(w http.ResponseWriter, r *http.Request) {
 func (c *Chat) dispatch(ctx context.Context, w http.ResponseWriter, req provider.Request, targets []provider.Target) {
 	var last error
 	for attempt := 1; ; attempt++ {
-		target, err := c.router.Select(ctx, req.Model, targets, req.Stream)
+		target, err := c.selectRoute(ctx, req, targets)
 		if err != nil {
 			if last == nil {
 				last = err
@@ -197,7 +206,9 @@ func (c *Chat) attempt(ctx context.Context, w http.ResponseWriter, target *routi
 	if req.Stream {
 		return c.stream(ctx, w, target, req, reservation)
 	}
+	started := time.Now()
 	out, err := target.Complete(ctx, req)
+	c.record(ctx, target.Name(), req.Model, out.Usage, started, err)
 	c.settle(ctx, reservation, out.Usage, target.Name())
 	if err != nil {
 		return false, err
@@ -207,6 +218,7 @@ func (c *Chat) attempt(ctx context.Context, w http.ResponseWriter, target *routi
 	} else {
 		w.Header().Set("X-InferGate-Usage-Source", "reported")
 	}
+	c.finish(ctx, "success")
 	writeJSON(w, http.StatusOK, out)
 	return true, nil
 }

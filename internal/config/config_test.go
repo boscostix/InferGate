@@ -14,7 +14,7 @@ const example = "../../configs/gateway.example.yaml"
 
 func cleanEnv(t *testing.T) {
 	t.Helper()
-	for _, k := range []string{"RATE_LIMITING_ENABLED", "RATE_LIMITING_TENANT_ID", "RATE_LIMITING_DEFAULT_RPM", "RATE_LIMITING_DEFAULT_TPM", "REDIS_ADDRESS", "REDIS_TIMEOUT", "ROUTING_DEFAULT_STRATEGY", "SERVER_HOST", "SERVER_PORT", "SERVER_MAX_CONCURRENT_REQUESTS", "SERVER_MAX_QUEUE_SIZE", "SERVER_QUEUE_TIMEOUT", "SERVER_WRITE_TIMEOUT", "SERVER_REQUEST_TIMEOUT", "SERVER_SHUTDOWN_TIMEOUT", "TELEMETRY_LOG_LEVEL"} {
+	for _, k := range []string{"TENANCY_ENABLED", "RATE_LIMITING_ENABLED", "RATE_LIMITING_TENANT_ID", "RATE_LIMITING_DEFAULT_RPM", "RATE_LIMITING_DEFAULT_TPM", "REDIS_ADDRESS", "REDIS_TIMEOUT", "ROUTING_DEFAULT_STRATEGY", "SERVER_HOST", "SERVER_PORT", "SERVER_MAX_CONCURRENT_REQUESTS", "SERVER_MAX_QUEUE_SIZE", "SERVER_QUEUE_TIMEOUT", "SERVER_WRITE_TIMEOUT", "SERVER_REQUEST_TIMEOUT", "SERVER_SHUTDOWN_TIMEOUT", "TELEMETRY_LOG_LEVEL"} {
 		key := "INFERGATE_" + k
 		t.Setenv(key, "")
 		if err := os.Unsetenv(key); err != nil {
@@ -128,5 +128,35 @@ func TestRegistryConfig(t *testing.T) {
 	t.Setenv("OPENAI_API_KEY", rand.Text())
 	if _, err := c.Registry(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestTenantSettings(t *testing.T) {
+	cleanEnv(t)
+	t.Setenv("INFERGATE_TENANCY_ENABLED", "true")
+	t.Setenv("INFERGATE_ADMIN_KEY", "")
+	t.Setenv("DATABASE_URL", "")
+	if _, err := Load(example); err == nil {
+		t.Error("accepted missing database")
+	}
+	t.Setenv("DATABASE_URL", "postgres://localhost")
+	if _, err := Load(example); err == nil {
+		t.Error("accepted missing admin key")
+	}
+	k := rand.Text() + rand.Text()
+	t.Setenv("INFERGATE_ADMIN_KEY", k)
+	t.Setenv("INFERGATE_API_KEY", k)
+	if _, err := Load(example); err == nil {
+		t.Error("accepted shared admin key")
+	}
+	t.Setenv("INFERGATE_API_KEY", "")
+	c, err := Load(example)
+	if err != nil || !c.Tenancy.Enabled || !c.RateLimiting.Enabled {
+		t.Fatal("tenant mode must always protect quotas", err)
+	}
+	c.Providers[0].InputPrice = new(int64)
+	*c.Providers[0].InputPrice = 4000000001
+	if _, err := c.Registry(); err == nil {
+		t.Error("accepted price outside supported range")
 	}
 }

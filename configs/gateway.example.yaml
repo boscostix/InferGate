@@ -18,6 +18,9 @@ rate_limiting:
   default_rpm: 600
   default_tpm: 100000
   fail_closed: true
+tenancy:
+  enabled: false
+  timeout: 3s
 redis:
   address: "127.0.0.1:6379"
   timeout: 500ms
@@ -48,6 +51,9 @@ resilience:
 providers:
   - id: mock
     type: mock
+    revision: mock-v1
+    input_microusd_per_million: 0
+    output_microusd_per_million: 0
     base_url: http://127.0.0.1:8081
     enabled: true
     weight: 1

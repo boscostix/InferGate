@@ -19,6 +19,9 @@ func Router(ready func() bool, chat *Chat) http.Handler {
 	})
 	if chat != nil {
 		r.Mount("/v1", chat.routes())
+		if chat.platform != nil {
+			r.Mount("/admin/v1", chat.adminRoutes())
+		}
 	}
 	return r
 }

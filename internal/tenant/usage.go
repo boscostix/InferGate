@@ -47,21 +47,23 @@ func (s *Store) Finish(ctx context.Context, r *Request, status string) error {
 }
 
 type Usage struct {
-	TenantID string `json:"tenant_id"`
-	Requests int64  `json:"requests"`
-	Attempts int64  `json:"provider_attempts"`
-	Cached   int64  `json:"cache_hits"`
-	Unknown  int64  `json:"unknown_usage_attempts"`
-	Unpriced int64  `json:"unpriced_attempts"`
-	Input    int64  `json:"input_tokens"`
-	Output   int64  `json:"output_tokens"`
-	Cost     int64  `json:"estimated_cost_microusd"`
+	Incomplete int64  `json:"incomplete_requests"`
+	TenantID   string `json:"tenant_id"`
+	Requests   int64  `json:"requests"`
+	Attempts   int64  `json:"provider_attempts"`
+	Cached     int64  `json:"cache_hits"`
+	Unknown    int64  `json:"unknown_usage_attempts"`
+	Unpriced   int64  `json:"unpriced_attempts"`
+	Input      int64  `json:"input_tokens"`
+	Output     int64  `json:"output_tokens"`
+	Cost       int64  `json:"estimated_cost_microusd"`
 }
 
 func (s *Store) Usage(ctx context.Context, id string) ([]Usage, error) {
 	// A retry adds cost but never increases the logical request count.
 	rows, err := s.db.Query(ctx, `SELECT r.tenant_id::text,count(DISTINCT r.id),count(a.id),
  count(DISTINCT r.id) FILTER (WHERE r.status='cached'),
+ count(DISTINCT r.id) FILTER (WHERE r.status IN ('pending','accounting_incomplete')),
  count(a.id) FILTER (WHERE a.usage_source='unknown'),
  count(a.id) FILTER (WHERE a.estimated_cost_microusd IS NULL),
  COALESCE(sum(a.input_tokens),0),COALESCE(sum(a.output_tokens),0),COALESCE(sum(a.estimated_cost_microusd),0)
@@ -72,7 +74,7 @@ func (s *Store) Usage(ctx context.Context, id string) ([]Usage, error) {
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (Usage, error) {
 		var u Usage
-		err := row.Scan(&u.TenantID, &u.Requests, &u.Attempts, &u.Cached, &u.Unknown, &u.Unpriced, &u.Input, &u.Output, &u.Cost)
+		err := row.Scan(&u.TenantID, &u.Requests, &u.Attempts, &u.Cached, &u.Incomplete, &u.Unknown, &u.Unpriced, &u.Input, &u.Output, &u.Cost)
 		return u, err
 	})
 }

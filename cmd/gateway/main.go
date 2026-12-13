@@ -14,6 +14,7 @@ import (
 	"github.com/boscostix/InferGate/internal/api"
 	"github.com/boscostix/InferGate/internal/config"
 	"github.com/boscostix/InferGate/internal/ratelimit"
+	"github.com/boscostix/InferGate/internal/tenant"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -44,9 +45,10 @@ func main() {
 	}
 	timeout := cfg.Server.RequestTimeout
 	var limiter *ratelimit.Limiter
+	var client *redis.Client
 	if q := cfg.RateLimiting; q.Enabled {
 		d := cfg.Redis.Timeout
-		client := redis.NewClient(&redis.Options{
+		client = redis.NewClient(&redis.Options{
 			Addr: cfg.Redis.Address, Password: os.Getenv("INFERGATE_REDIS_PASSWORD"),
 			DialTimeout: d, ReadTimeout: d, WriteTimeout: d, PoolTimeout: d,
 			MaxRetries: -1, DialerRetries: 1, ContextTimeoutEnabled: true, PoolSize: 16, MaxActiveConns: 16,
@@ -55,6 +57,17 @@ func main() {
 		limiter = ratelimit.New(client, q.Tenant, q.RPM, q.TPM, timeout)
 	}
 	chat := api.NewChat(reg, cfg, os.Getenv("INFERGATE_API_KEY"), limiter)
+	if cfg.Tenancy.Enabled {
+		initCtx, cancel := context.WithTimeout(ctx, cfg.Tenancy.Timeout)
+		db, err := tenant.Open(initCtx, os.Getenv("DATABASE_URL"))
+		cancel()
+		if err != nil {
+			slog.Error("PostgreSQL unavailable or migration failed")
+			os.Exit(1)
+		}
+		defer db.Close()
+		chat.EnableTenancy(cfg, db, client, os.Getenv("INFERGATE_ADMIN_KEY"))
+	}
 	stopProbes := chat.StartProbes(ctx, cfg)
 	handler := api.Router(func() bool { return ctx.Err() == nil }, chat)
 	server := &http.Server{

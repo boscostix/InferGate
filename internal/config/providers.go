@@ -17,6 +17,9 @@ type Limits struct {
 }
 
 type Provider struct {
+	InputPrice     *int64  `yaml:"input_microusd_per_million"`
+	OutputPrice    *int64  `yaml:"output_microusd_per_million"`
+	Revision       string  `yaml:"revision"`
 	EstimatedCost  float64 `yaml:"estimated_cost"`
 	ID             string  `yaml:"id"`
 	Type           string  `yaml:"type"`
@@ -44,6 +47,9 @@ func (c Config) Registry() (*provider.Registry, error) {
 		if p.Type == "mock" && os.Getenv("INFERGATE_MOCK_URL") != "" {
 			p.Base = os.Getenv("INFERGATE_MOCK_URL")
 		}
+		if (p.InputPrice == nil) != (p.OutputPrice == nil) || p.InputPrice != nil && (*p.InputPrice < 0 || *p.OutputPrice < 0 || *p.InputPrice > 4_000_000_000 || *p.OutputPrice > 4_000_000_000) {
+			return nil, errors.New("set both price fields between 0 and 4000000000 microUSD per million")
+		}
 		if p.EstimatedCost < 0 || math.IsNaN(p.EstimatedCost) || math.IsInf(p.EstimatedCost, 0) {
 			return nil, errors.New("estimated_cost must be finite and non-negative")
 		}
@@ -56,7 +62,7 @@ func (c Config) Registry() (*provider.Registry, error) {
 		}
 		var key string
 		if p.Enabled {
-			if p.Type != "mock" && strings.TrimSpace(os.Getenv("INFERGATE_API_KEY")) == "" {
+			if !c.Tenancy.Enabled && p.Type != "mock" && strings.TrimSpace(os.Getenv("INFERGATE_API_KEY")) == "" {
 				return nil, errors.New("set INFERGATE_API_KEY before enabling real providers")
 			}
 			if p.Type == "openai" || p.KeyEnv != "" {

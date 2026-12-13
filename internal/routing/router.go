@@ -75,6 +75,12 @@ type Route struct {
 // Select receives enabled, capability-compatible mappings from the registry.
 // Reserve under the selection lock so concurrent requests see the new load.
 func (r *Router) Select(ctx context.Context, alias string, targets []provider.Target, stream bool) (*Route, error) {
+	return r.SelectWithPolicy(ctx, alias, targets, stream, r.policy)
+}
+
+// SelectWithPolicy partitions rotations by policy and alias. Shared provider
+// state keeps capacity, breakers and observations global to the replica.
+func (r *Router) SelectWithPolicy(ctx context.Context, rotationKey string, targets []provider.Target, stream bool, policy func() Strategy) (*Route, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if err := ctx.Err(); err != nil {
@@ -83,10 +89,10 @@ func (r *Router) Select(ctx context.Context, alias string, targets []provider.Ta
 	if len(targets) == 0 {
 		return nil, provider.Failure(503)
 	}
-	a := r.aliases[alias]
+	a := r.aliases[rotationKey]
 	if a == nil {
-		a = &rotation{strategy: r.policy(), last: make(map[endpoint]uint64)}
-		r.aliases[alias] = a
+		a = &rotation{strategy: policy(), last: make(map[endpoint]uint64)}
+		r.aliases[rotationKey] = a
 	}
 	now := time.Now()
 	cs := make([]Candidate, 0, len(targets))
