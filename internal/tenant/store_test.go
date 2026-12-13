@@ -5,6 +5,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -56,5 +57,39 @@ func TestCredentialLifecycle(t *testing.T) {
 	}
 	if _, err := other.Authenticate(ctx, k.Key); !errors.Is(err, pgx.ErrNoRows) {
 		t.Fatal("accepted revoked key")
+	}
+}
+
+func TestUsage(t *testing.T) {
+	s := database(t)
+	ctx := t.Context()
+	a, err := s.Create(ctx, Policy{Name: "usage", Status: "enabled", Models: []string{"auto"}, RPM: 10, TPM: 100, Routing: "adaptive"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	r, err := s.Begin(ctx, a.ID, "auto", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	in, out, cost := 5, 6, int64(33)
+	for _, att := range []Attempt{
+		{Number: 1, Provider: "primary", Model: "m", Started: now, Status: "failed"},
+		{Number: 2, Provider: "backup", Model: "m", Started: now, Status: "success", Input: &in, Output: &out, Cost: &cost},
+	} {
+		if err := s.Record(ctx, r.ID, att); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.Finish(ctx, r, "success"); err != nil {
+		t.Fatal(err)
+	}
+	totals, err := s.Usage(ctx, a.ID)
+	if err != nil || len(totals) != 1 {
+		t.Fatal("usage lookup", err)
+	}
+	u := totals[0]
+	if u.Requests != 1 || u.Attempts != 2 || u.Unknown != 1 || u.Unpriced != 1 || u.Input != 5 || u.Output != 6 || u.Cost != 33 {
+		t.Fatalf("wrong totals: %+v", u)
 	}
 }
