@@ -6,17 +6,21 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 
 	"github.com/boscostix/InferGate/internal/config"
 	"github.com/boscostix/InferGate/internal/provider"
+	"github.com/boscostix/InferGate/internal/resilience"
 	"github.com/boscostix/InferGate/internal/routing"
 	"github.com/go-chi/chi/v5"
 )
 
 type Chat struct {
+	retries         resilience.RetryPolicy
 	router          *routing.Router
 	registry        *provider.Registry
 	bodyLimit       int64
@@ -31,7 +35,8 @@ type Chat struct {
 
 func NewChat(reg *provider.Registry, cfg config.Config, key string) *Chat {
 	return &Chat{
-		router: cfg.Router(), registry: reg, bodyLimit: cfg.Limits.Body, tokenLimit: cfg.Limits.Tokens,
+		retries: cfg.Resilience.RetryPolicy,
+		router:  cfg.Router(), registry: reg, bodyLimit: cfg.Limits.Body, tokenLimit: cfg.Limits.Tokens,
 		timeout: cfg.Server.RequestTimeout, key: key, created: time.Now().Unix(),
 		writeTimeout: cfg.Server.WriteTimeout, queueTimeout: cfg.Server.QueueTimeout,
 		slots:    make(chan struct{}, cfg.Server.MaxConcurrent),
@@ -138,22 +143,56 @@ func (c *Chat) complete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer func() { <-c.slots }()
-	target, err := c.router.Select(ctx, req.Model, targets, req.Stream)
-	if err != nil {
-		writeError(w, err)
-		return
+	c.dispatch(ctx, w, req, targets)
+}
+
+// All attempts share one deadline and gateway slot. Each attempt releases
+// its provider reservation before backoff, then rechecks live eligibility.
+func (c *Chat) dispatch(ctx context.Context, w http.ResponseWriter, req provider.Request, targets []provider.Target) {
+	var last error
+	for attempt := 1; ; attempt++ {
+		target, err := c.router.Select(ctx, req.Model, targets, req.Stream)
+		if err != nil {
+			if last == nil {
+				last = err
+			}
+			break
+		}
+		committed, err := c.attempt(ctx, w, target, req)
+		if err == nil || committed {
+			return
+		}
+
+		last = err
+		failure := provider.Normalize(err)
+		slog.Warn("inference attempt failed", "attempt", attempt, "provider", target.Name(), "type", failure.Type, "status", failure.Status)
+		if ctx.Err() != nil || errors.Is(err, context.Canceled) || !failure.Retryable(c.retries.RetryAmbiguous) {
+			break
+		}
+		// Registry.Candidates returns a request-local slice. Never replay to
+		// another model on the same failed provider.
+		targets = slices.DeleteFunc(targets, func(t provider.Target) bool { return t.Provider.Name() == target.Name() })
+		if len(targets) == 0 || !c.retries.Wait(ctx, attempt) {
+			break
+		}
 	}
+	if ctx.Err() != nil {
+		last = ctx.Err()
+	}
+	writeError(w, last)
+}
+
+func (c *Chat) attempt(ctx context.Context, w http.ResponseWriter, target *routing.Route, req provider.Request) (bool, error) {
 	req.Model = target.Model()
 	if req.Stream {
-		c.stream(ctx, w, target, req)
-		return
+		return c.stream(ctx, w, target, req)
 	}
 	out, err := target.Complete(ctx, req)
 	if err != nil {
-		writeError(w, err)
-		return
+		return false, err
 	}
-	writeJSON(w, 200, out)
+	writeJSON(w, http.StatusOK, out)
+	return true, nil
 }
 
 func decodeRequest(body io.Reader, req *provider.Request) error {

@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/boscostix/InferGate/actions/workflows/ci.yml/badge.svg)](https://github.com/boscostix/InferGate/actions/workflows/ci.yml)
 
-InferGate routes text chat requests to a standalone mock, OpenAI or Ollama through an OpenAI-compatible HTTP API. **Iteration 3** adds five routing strategies for streaming and standard completions.
+InferGate routes text chat requests to a standalone mock, OpenAI or Ollama through an OpenAI-compatible HTTP API. **Iteration 4** adds provider circuit breakers and bounded failover for streaming and standard completions.
 
 ```mermaid
 flowchart LR
@@ -81,7 +81,15 @@ The gateway selects one endpoint from the requested alias after filtering for en
 
 `routing.ewma_alpha` controls the weight of each new observation in (0, 1]. The default is 0.2. A missing latency uses `default_latency` (500 ms). Both latency-based policies sample the least recently used eligible endpoint every `exploration_interval` selections (default 20, minimum 2). Set `estimated_cost` per provider to a non-negative estimate in a common unit, such as dollars per million tokens. A zero value counts as free. The four `adaptive_weights` must be non-negative and sum to one.
 
-The gateway starts background probes at startup and repeats them every `health_check_interval` (10 seconds by default, zero disables probes). A failed probe excludes a provider until a probe succeeds. Upstream 429 or 503 responses independently suppress selection for `unavailable_duration` (5 seconds by default). A selection applies to one request. There are no retries.
+The gateway starts background probes at startup and repeats them every `health_check_interval` (10 seconds by default, zero disables probes). A failed probe excludes a provider until a probe succeeds. Upstream 429 or 503 responses independently suppress selection for `unavailable_duration` (5 seconds by default).
+
+### Retry and failover
+
+The gateway can try another healthy provider mapped to the same alias on HTTP 408, 429, 500, 502, 503 or 504, or on failure to establish a connection. Each provider is tried at most once, even if the alias maps multiple models on it. A single-provider setup therefore makes one attempt. If no alternative can run, the gateway returns the last failure.
+
+The `resilience` section defaults to three total attempts (`max_attempts`), including the initial call. The first retry waits 50–100 ms. Each subsequent delay doubles up to `max_backoff` (2 seconds), with jitter between half and all of the current cap. Set `initial_backoff` to change the first cap. All attempts and waits share the original request deadline and stop on cancellation. A provider's `Retry-After` header only applies to that provider.
+
+**Retries may incur duplicate inference charges.** Use `max_attempts: 1` to disable failover. The default `retry_ambiguous: false` prevents replay after a lost connection following dispatch or a malformed successful response. Setting it to true allows another provider in those cases before the first downstream write. Once any SSE event is committed, even a role-only event, a failure terminates the stream without a success marker. No provider can restart that stream.
 
 ### Circuit recovery
 
@@ -145,4 +153,4 @@ GitHub Actions runs these checks on pushes and pull requests, including live pro
 - [Streaming and concurrency](docs/decisions/0004-streaming.md)
 - [Replica-local routing](docs/decisions/0005-routing.md)
 
-Resilience, distributed quotas and tenant management are planned for later iterations.
+Distributed quotas and tenant management are planned for later iterations.

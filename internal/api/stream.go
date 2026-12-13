@@ -33,7 +33,7 @@ type streamSource interface {
 }
 
 // Write one event at a time. The next upstream read waits for this flush.
-func (c *Chat) stream(ctx context.Context, w http.ResponseWriter, p streamSource, req provider.Request) {
+func (c *Chat) stream(ctx context.Context, w http.ResponseWriter, p streamSource, req provider.Request) (bool, error) {
 	current := chunk{ID: "chatcmpl-" + rand.Text(), Object: "chat.completion.chunk", Created: time.Now().Unix(), Model: req.Model}
 	rc := http.NewResponseController(w)
 	started := false
@@ -82,12 +82,8 @@ func (c *Chat) stream(ctx context.Context, w http.ResponseWriter, p streamSource
 	if err == nil {
 		err = send([]byte("[DONE]"))
 	}
-	if err == nil {
-		return
-	}
-	if !started {
-		writeError(w, err)
-		return
+	if err == nil || !started {
+		return started, err
 	}
 	// Headers and content have been committed. EOF without [DONE] signals truncation.
 	reason := provider.Normalize(err).Type
@@ -95,4 +91,5 @@ func (c *Chat) stream(ctx context.Context, w http.ResponseWriter, p streamSource
 		reason = ctx.Err().Error()
 	}
 	slog.Warn("partial stream terminated", "id", current.ID, "provider", p.Name(), "reason", reason)
+	return started, err
 }

@@ -248,7 +248,7 @@ func TestStalledClient(t *testing.T) {
 	defer cancel()
 	done := make(chan struct{})
 	go func() {
-		c.stream(ctx, stalledWriter{httptest.NewRecorder(), server}, p, provider.Request{Model: "auto"})
+		_, _ = c.stream(ctx, stalledWriter{httptest.NewRecorder(), server}, p, provider.Request{Model: "auto"})
 		close(done)
 	}()
 	timeout := time.After(2 * time.Second)

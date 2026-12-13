@@ -25,6 +25,10 @@ routing:
     utilization: 0.25
     error_rate: 0.10
 resilience:
+  max_attempts: 3
+  initial_backoff: 100ms
+  max_backoff: 2s
+  retry_ambiguous: false
   circuit_breaker:
     failure_threshold: 5
     minimum_requests: 10

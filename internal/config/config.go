@@ -89,6 +89,9 @@ func Load(path string) (Config, error) {
 }
 
 func (c Config) validate() error {
+	if err := c.Resilience.Validate(); err != nil {
+		return err
+	}
 	if err := c.Resilience.CircuitBreaker.Validate(); err != nil {
 		return err
 	}
