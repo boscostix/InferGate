@@ -169,3 +169,37 @@ func TestLongDebtWait(t *testing.T) {
 		t.Fatalf("overflowed wait: %+v", limit)
 	}
 }
+
+func TestReservationBounds(t *testing.T) {
+	// An impossible reservation must never spend either budget. Even a full
+	// refill would not help, so do not send a misleading Retry-After.
+	l := New(nil, "example", 1, 20, time.Minute)
+	_, err := l.Reserve(t.Context(), 21, true)
+	var limit *LimitError
+	if !errors.As(err, &limit) || limit.RetryAfterSeconds != 0 {
+		t.Fatalf("wrong oversized rejection: %v", err)
+	}
+	if _, err := l.Reserve(t.Context(), 0, true); err == nil {
+		t.Error("accepted zero estimate")
+	}
+}
+
+func TestTenantIsolationAndInvalidUsage(t *testing.T) {
+	ctx := t.Context()
+	a, b := replica(t, rand.Text(), 1, 10), replica(t, rand.Text(), 1, 10)
+	r, err := a.Reserve(ctx, 10, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range []int{-1, MaxUnits + 1} {
+		if err := r.Reconcile(ctx, &n); err == nil {
+			t.Error("accepted out-of-range usage")
+		}
+	}
+	if _, err := a.Reserve(ctx, 1, false); err == nil {
+		t.Fatal("invalid settlement changed the balance")
+	}
+	if _, err := b.Reserve(ctx, 10, true); err != nil {
+		t.Fatalf("unrelated tenant denied: %v", err)
+	}
+}
