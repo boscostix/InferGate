@@ -182,6 +182,11 @@ func (c *Chat) dispatch(ctx context.Context, w http.ResponseWriter, req provider
 			return
 		}
 
+		// Do not send another billable attempt if accounting is unavailable.
+		if c.session != nil && c.session.incomplete {
+			serviceError(w)
+			return
+		}
 		last = err
 		failure := provider.Normalize(err)
 		slog.Warn("inference attempt failed", "attempt", attempt, "provider", target.Name(), "type", failure.Type, "status", failure.Status)
