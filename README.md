@@ -101,6 +101,8 @@ The default cooldown is 15 seconds. It replaces the shorter local suppression wh
 
 Run `make build && ./scripts/check-routing.sh` with Bash, curl and jq. The script starts the [two-provider example](configs/routing.example.yaml) on loopback ports 18080–18082. It sends eight requests through `auto`, verifies that weights 3 and 1 produce six `mock-a` and two `mock-b` completions, then stops the three processes. Leave `INFERGATE_MOCK_URL` unset when running the example manually so the two mocks retain their distinct addresses.
 
+Run `./scripts/check-routing.sh failover` after building to force all primary completions to return HTTP 500. The script verifies that the secondary handles all eight requests and that the gateway stops sending work to the primary after five failures.
+
 ## Configuration
 
 The binary reads [gateway.example.yaml](configs/gateway.example.yaml) on startup. To customize it, copy it to `configs/local.yaml` and run the following command.
@@ -152,5 +154,6 @@ GitHub Actions runs these checks on pushes and pull requests, including live pro
 - [Provider selection and authentication](docs/decisions/0003-providers.md)
 - [Streaming and concurrency](docs/decisions/0004-streaming.md)
 - [Replica-local routing](docs/decisions/0005-routing.md)
+- [Provider failure isolation](docs/decisions/0006-resilience.md)
 
 Distributed quotas and tenant management are planned for later iterations.

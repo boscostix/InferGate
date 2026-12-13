@@ -18,6 +18,8 @@ jobs:
       - run: make test-race
       - name: Check weighted distribution across two local mock providers
         run: ./scripts/check-routing.sh
+      - name: Check failover and circuit opening under persistent primary errors
+        run: ./scripts/check-routing.sh failover
       - run: make docker-up
       - name: Check container probes
         run: |
