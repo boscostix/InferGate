@@ -56,6 +56,7 @@ func readSSE(body io.Reader, emit Emit, usage *Usage) error {
 	scanner := streamLines(body)
 	var event []byte
 	finished := false
+	usageSeen := false
 	for scanner.Scan() {
 		line := scanner.Bytes()
 		if len(line) > 0 {
@@ -92,11 +93,11 @@ func readSSE(body io.Reader, emit Emit, usage *Usage) error {
 		if json.Unmarshal(payload, &chunk) != nil {
 			return Failure(503)
 		}
-		// Accept final counters on the finish event or on a usage-only trailer.
-		if usage != nil && chunk.Usage != nil && (finished || (len(chunk.Choices) == 1 && chunk.Choices[0].Finish != "")) {
-			*usage = *chunk.Usage
-		}
-		if finished && len(chunk.Choices) == 0 && chunk.Usage != nil {
+		if finished && !usageSeen && chunk.Choices != nil && len(chunk.Choices) == 0 && chunk.Usage != nil {
+			usageSeen = true
+			if usage != nil {
+				*usage = *chunk.Usage
+			}
 			continue
 		}
 		if finished || len(chunk.Choices) != 1 {
@@ -107,6 +108,12 @@ func readSSE(body io.Reader, emit Emit, usage *Usage) error {
 			return Failure(503)
 		}
 		finished = choice.Finish != ""
+		if finished && chunk.Usage != nil {
+			usageSeen = true
+			if usage != nil {
+				*usage = *chunk.Usage
+			}
+		}
 		if err := emit(*choice.Delta, choice.Finish); err != nil {
 			return err
 		}

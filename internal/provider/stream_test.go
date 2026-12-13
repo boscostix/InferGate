@@ -77,3 +77,23 @@ func TestBadSSE(t *testing.T) {
 		t.Fatal("ignored write failure")
 	}
 }
+
+func TestInvalidEventCannotSupplyUsage(t *testing.T) {
+	const bad = "data: {\"choices\":[{\"index\":1,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"total_tokens\":1}}\n\n"
+	for _, prefix := range []string{"", "data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n"} {
+		var usage Usage
+		err := readSSE(strings.NewReader(prefix+bad), func(Delta, string) error { return nil }, &usage)
+		if err == nil || usage.Total != 0 {
+			t.Fatal("accepted usage from malformed stream event")
+		}
+	}
+}
+
+func TestDuplicateTrailerCannotOverwriteUsage(t *testing.T) {
+	const input = "data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: {\"choices\":[],\"usage\":{\"total_tokens\":9}}\n\ndata: {\"choices\":[],\"usage\":{\"total_tokens\":1}}\n\n"
+	var usage Usage
+	err := readSSE(strings.NewReader(input), func(Delta, string) error { return nil }, &usage)
+	if err == nil || usage.Total != 9 {
+		t.Fatal("accepted duplicate usage")
+	}
+}
