@@ -2,14 +2,15 @@
 
 [![CI](https://github.com/boscostix/InferGate/actions/workflows/ci.yml/badge.svg)](https://github.com/boscostix/InferGate/actions/workflows/ci.yml)
 
-InferGate routes text chat requests to a standalone mock, OpenAI or Ollama through an OpenAI-compatible HTTP API. **Iteration 5** coordinates request and token quotas across replicas using Redis.
+InferGate routes text chat requests to a standalone mock, OpenAI or Ollama through an OpenAI-compatible HTTP API. **Iteration 6** adds tenant authentication, per-tenant policies, PostgreSQL usage accounting and opt-in exact caching.
 
 ```mermaid
 flowchart LR
     Client --> Gateway[Go HTTP gateway]
+    Gateway --> PostgreSQL[Tenant policies and usage]
     Gateway --> Registry[Model and provider registry]
     Registry --> Routing[Routing policy]
-    Routing --> Redis[Shared quota reservations]
+    Routing --> Redis[Shared quota reservations and optional cache]
     Routing --> Mock[Standalone mock]
     Routing --> OpenAI
     Routing --> Ollama
@@ -37,6 +38,64 @@ The default alias `auto` resolves to `mock-model`. The example returns three sim
 
 Stop Compose with `make docker-down` or native processes with Ctrl+C. On SIGINT or SIGTERM the gateway stops accepting traffic and allows active requests up to 30 seconds to finish.
 
+## Tenant mode
+
+The default development stack keeps the earlier shared-key behavior. To try authenticated tenants, use a separate Compose project and an unused port. The following example needs Docker Compose, OpenSSL, Bash, curl and jq. Keep the generated credentials for subsequent starts with the same volumes.
+
+```sh
+export COMPOSE_FILE=docker-compose.yml:docker-compose.tenants.yml
+export COMPOSE_PROJECT_NAME=infergate-tenants
+export INFERGATE_SERVER_PORT=8090
+export INFERGATE_DB_PASSWORD=$(openssl rand -hex 32)
+export INFERGATE_ADMIN_KEY=$(openssl rand -hex 32)
+export INFERGATE_CACHE_ENABLED=true
+make docker-up
+./scripts/check-tenancy.sh
+```
+
+The check creates a test tenant, sends an opted-in request twice, verifies one provider attempt and one cache hit, then revokes its key. `make docker-down` stops the stack and retains its PostgreSQL and Redis volumes. The database role password is initialized on the first start only. Keep secrets outside source control. Use TLS and restrict admin access when deploying outside local development.
+
+For a native gateway set `INFERGATE_TENANCY_ENABLED=true`, `DATABASE_URL`, `INFERGATE_ADMIN_KEY` and `INFERGATE_REDIS_ADDRESS`. PostgreSQL must grant the gateway role permission to create tables in its target schema. The gateway applies [migrations](migrations) at startup. Failure to connect or migrate prevents startup. Tenant mode always enables Redis quotas and ignores the legacy shared gateway credential. An admin key needs at least 32 characters and a separate value from all gateway and provider keys.
+
+### Provision an API key
+
+With the tenant stack running, use the admin key to create a tenant. Save the returned client key securely as it is only issued once.
+
+```sh
+base="http://127.0.0.1:$INFERGATE_SERVER_PORT"
+admin="Authorization: Bearer $INFERGATE_ADMIN_KEY"
+tenant_id=$(curl -fsS -H "$admin" -H 'Content-Type: application/json' \
+  -d '{"name":"demo","allowed_models":["auto"],"requests_per_minute":60,"tokens_per_minute":20000,"routing_policy":"adaptive"}' \
+  "$base/admin/v1/tenants" | jq -er .id)
+credential=$(curl -fsS -H "$admin" -X POST "$base/admin/v1/tenants/$tenant_id/keys")
+client_key=$(jq -er .key <<<"$credential")
+key_id=$(jq -er .id <<<"$credential")
+curl -fsS -H "Authorization: Bearer $client_key" -H 'Content-Type: application/json' \
+  -d '{"model":"auto","messages":[{"role":"user","content":"Hello"}],"max_tokens":32}' \
+  "$base/v1/chat/completions"
+curl -fsS -H "$admin" "$base/admin/v1/usage?tenant_id=$tenant_id"
+curl -fsS -H "$admin" -X DELETE "$base/admin/v1/keys/$key_id"
+```
+
+| Admin route | Behavior |
+| --- | --- |
+| `POST /admin/v1/tenants` | Require a name and an explicit `allowed_models` list. An empty list denies every alias. Default to enabled and the configured rates and strategy. |
+| `GET /admin/v1/tenants` | List tenant policies in `data`. |
+| `PATCH /admin/v1/tenants/{id}` | Change one or more policy fields. Set `status` to `enabled` or `disabled`. An optional `monthly_budget_microusd` is metadata only. Set it to null to clear it. |
+| `POST /admin/v1/tenants/{id}/keys` | Return the new key's `id` and one-time `key` value. |
+| `DELETE /admin/v1/keys/{id}` | Revoke the key on all replicas for subsequent requests. |
+| `GET /admin/v1/usage` | Aggregate known lifetime token usage and costs by tenant. Optionally filter by `tenant_id`. Review incomplete requests, unknown usage and unpriced attempts before interpreting totals. |
+| `GET /admin/v1/providers` | List provider IDs, types, weights, enabled flags and concurrency limits. |
+| `GET /admin/v1/providers/{id}/health` | Run a lightweight probe on an enabled provider. |
+
+Both `/v1` routes require a tenant key in this mode. The model list respects the tenant's alias allowlist. Validated chat requests that pass gateway admission receive an `X-Request-ID` for PostgreSQL lookup. Costs are estimated per attempt, including retries. Configure both `input_microusd_per_million` and `output_microusd_per_million` on a provider, each an integer from 0 through 4,000,000,000. For example, 1,500,000 means $1.50 per million tokens. Missing prices leave costs unknown. See [accounting behavior](docs/decisions/0008-tenants.md) and [measured overhead](docs/accounting-measurement.md).
+
+### Exact response caching
+
+Enable `cache.enabled` in tenant mode and add `X-InferGate-Cache: allow` to an eligible non-streaming request. Omit this header or send `Cache-Control: no-store` to bypass reads and writes. The response header reports `hit`, `miss` or `bypass`. Cache lookup requires authorization and sufficient request and token quota. Hits retain the request charge, refund the current token reservation and create no additional provider attempt.
+
+The cache isolates each tenant, provider, effective upstream address, model, revision, messages and generation options. Update the provider's `revision` when replacing a model under the same name. Only complete responses with finish reason `stop` are stored. Redis contains generated text, which may be sensitive. Enable this feature only when reuse of a prior response is acceptable.
+
 ## Stream a completion
 
 Use `curl -N` to display each Server-Sent Event as it arrives.
@@ -58,7 +117,7 @@ Use the native gateway for these steps. Copy `configs/gateway.example.yaml` to `
 | `local` | [Ollama](https://docs.ollama.com/api/chat) | Start Ollama on port 11434. Set the local endpoint model to a tag from `ollama list`. |
 | `gpt` | [OpenAI](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) | Supply `OPENAI_API_KEY` through the environment and select an available chat model. Requests can incur charges. |
 
-Set a separate `INFERGATE_API_KEY` in the gateway environment, then start with `INFERGATE_CONFIG=configs/local.yaml make run`. Send the gateway key with both API calls using `-H "Authorization: Bearer $INFERGATE_API_KEY"` and change the request model to the desired alias. Keep credentials out of YAML and source control. Setting the gateway key also protects mock-only deployments.
+For shared-key mode, set a separate `INFERGATE_API_KEY` in the gateway environment, then start with `INFERGATE_CONFIG=configs/local.yaml make run`. Send the gateway key with both API calls using `-H "Authorization: Bearer $INFERGATE_API_KEY"` and change the request model to the desired alias. Keep credentials out of YAML and source control. Setting the gateway key also protects mock-only deployments.
 
 ## Standalone mock
 
@@ -108,7 +167,7 @@ Run `./scripts/check-routing.sh failover` after building to force all primary co
 
 Compose enables quotas at 600 requests and 100,000 tokens per minute by default. Override the rate limit environment variables below before running `make docker-up`. The Redis service stays on the private network and keeps append-only data in a named volume across `make docker-down`.
 
-For a native gateway, start Redis and run `INFERGATE_RATE_LIMITING_ENABLED=true INFERGATE_REDIS_ADDRESS=127.0.0.1:6379 make run`. Native quotas are off by default so existing local configurations keep working. The [example YAML](configs/gateway.example.yaml) includes the new settings. All replicas must use the same Redis primary, tenant ID and limits. The tenant ID is configured by the operator until multi-tenant authentication lands.
+For a native gateway, start Redis and run `INFERGATE_RATE_LIMITING_ENABLED=true INFERGATE_REDIS_ADDRESS=127.0.0.1:6379 make run`. Native quotas are off by default so existing local configurations keep working. The [example YAML](configs/gateway.example.yaml) includes the new settings. All replicas must use the same Redis primary, tenant ID and limits. Shared-key mode uses a configured tenant ID. Tenant mode resolves the UUID and limits from the authenticated tenant.
 
 Each chat request consumes one request unit. The gateway estimates prompt size as one token per four UTF-8 bytes of message content, rounded up per message. It adds `max_tokens` or the configured output cap when omitted. Each additional attempt reserves its own tokens. Reported usage refunds unused capacity or incurs debt. Missing usage retains the full reservation. Standard responses include `X-InferGate-Usage-Source` set to `reported` or `unknown`. For streams, the gateway records unavailable usage in logs and Redis.
 
@@ -136,6 +195,10 @@ Environment variables override YAML values. Unknown YAML fields, multiple docume
 | server.max_queue_size | INFERGATE_SERVER_MAX_QUEUE_SIZE | 100 | Non-negative count, zero disables waiting |
 | server.queue_timeout | INFERGATE_SERVER_QUEUE_TIMEOUT | 2s | Positive maximum wait for a gateway slot |
 | server.shutdown_timeout | INFERGATE_SERVER_SHUTDOWN_TIMEOUT | 30s | Positive Go duration |
+| tenancy.enabled | INFERGATE_TENANCY_ENABLED | false | Boolean |
+| tenancy.timeout | YAML only | 3s | Positive duration per database operation |
+| cache.enabled | INFERGATE_CACHE_ENABLED | false | Boolean, requires tenant mode |
+| cache.ttl | INFERGATE_CACHE_TTL | 5m | At least 1 ms |
 | rate_limiting.enabled | INFERGATE_RATE_LIMITING_ENABLED | false | Boolean |
 | rate_limiting.tenant_id | INFERGATE_RATE_LIMITING_TENANT_ID | default | 1–128 ASCII letters, digits, underscores or hyphens |
 | rate_limiting.default_rpm | INFERGATE_RATE_LIMITING_DEFAULT_RPM | 600 | 1–1,000,000,000 |
@@ -172,6 +235,8 @@ INFERGATE_TEST_REDIS_ADDRESS=127.0.0.1:6379 go test -race -count=1 -v ./internal
 
 `TestSharedQuota` sends 100 concurrent requests across two independent gateway handlers and Redis clients. Both the five-request bucket and the 15-token bucket with three tokens per request must admit exactly five upstream calls in the initial burst.
 
+To include tenant and accounting tests, also set `INFERGATE_TEST_DATABASE_URL` to a disposable PostgreSQL database and run `make test-race`. Tests create tables and leave generated test rows.
+
 GitHub Actions runs these checks on pushes and pull requests, including live probes against the container.
 
 ## Decisions and roadmap
@@ -183,5 +248,6 @@ GitHub Actions runs these checks on pushes and pull requests, including live pro
 - [Replica-local routing](docs/decisions/0005-routing.md)
 - [Provider failure isolation](docs/decisions/0006-resilience.md)
 - [Distributed quotas and settlement](docs/decisions/0007-quotas.md)
+- [Tenant authorization and accounting](docs/decisions/0008-tenants.md)
 
-Multi-tenant authentication and durable usage accounting are planned for iteration 6.
+Observability and cloud-native deployment are planned for iteration 7.
