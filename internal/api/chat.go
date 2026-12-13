@@ -156,6 +156,10 @@ func (c *Chat) complete(w http.ResponseWriter, r *http.Request) {
 	if !scoped.start(ctx, w, id, req.Model, started) {
 		return
 	}
+	if scoped.session != nil {
+		w.Header().Set(cacheHeader, "bypass")
+		scoped.session.cacheAllowed = scoped.platform.cfg.Cache.Enabled && !req.Stream && cacheAllowed(r.Header)
+	}
 	defer scoped.finish(ctx, "failed")
 	scoped.dispatch(ctx, w, req, targets)
 }
@@ -175,6 +179,9 @@ func (c *Chat) dispatch(ctx context.Context, w http.ResponseWriter, req provider
 		reservation, ok := c.reserve(ctx, w, req, attempt == 1)
 		if !ok {
 			target.Release()
+			return
+		}
+		if c.cached(ctx, w, target, req, reservation) {
 			return
 		}
 		committed, err := c.attempt(ctx, w, target, req, reservation)
@@ -223,6 +230,7 @@ func (c *Chat) attempt(ctx context.Context, w http.ResponseWriter, target *routi
 	} else {
 		w.Header().Set("X-InferGate-Usage-Source", "reported")
 	}
+	c.saveCache(ctx, req.Model, out)
 	c.finish(ctx, "success")
 	writeJSON(w, http.StatusOK, out)
 	return true, nil

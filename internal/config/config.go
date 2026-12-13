@@ -16,6 +16,7 @@ import (
 )
 
 type Config struct {
+	Cache        Cache        `yaml:"cache"`
 	Tenancy      Tenancy      `yaml:"tenancy"`
 	RateLimiting RateLimiting `yaml:"rate_limiting"`
 	Redis        Redis        `yaml:"redis"`
@@ -41,6 +42,7 @@ type Config struct {
 
 func Load(path string) (Config, error) {
 	c := Config{
+		Cache:        Cache{TTL: 5 * time.Minute},
 		Tenancy:      Tenancy{Timeout: 3 * time.Second},
 		RateLimiting: RateLimiting{Tenant: "default", RPM: 600, TPM: 100000, FailClosed: true},
 		Redis:        Redis{Address: "127.0.0.1:6379", Timeout: 500 * time.Millisecond},
@@ -88,6 +90,7 @@ func Load(path string) (Config, error) {
 		}
 	}
 	for name, target := range map[string]*time.Duration{
+		"INFERGATE_CACHE_TTL":               &c.Cache.TTL,
 		"INFERGATE_REDIS_TIMEOUT":           &c.Redis.Timeout,
 		"INFERGATE_SERVER_WRITE_TIMEOUT":    &c.Server.WriteTimeout,
 		"INFERGATE_SERVER_QUEUE_TIMEOUT":    &c.Server.QueueTimeout,

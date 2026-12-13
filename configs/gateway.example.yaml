@@ -18,6 +18,9 @@ rate_limiting:
   default_rpm: 600
   default_tpm: 100000
   fail_closed: true
+cache:
+  enabled: false
+  ttl: 5m
 tenancy:
   enabled: false
   timeout: 3s

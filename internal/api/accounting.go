@@ -16,11 +16,13 @@ import (
 // A session is private to one admitted request. Providers, breakers,
 // observation histories and capacity reservations remain shared.
 type session struct {
-	principal  tenant.Tenant
-	request    *tenant.Request
-	attempt    int
-	finished   bool
-	incomplete bool
+	cacheAllowed bool
+	cacheKey     string
+	principal    tenant.Tenant
+	request      *tenant.Request
+	attempt      int
+	finished     bool
+	incomplete   bool
 }
 
 func (c *Chat) start(ctx context.Context, w http.ResponseWriter, id tenant.Tenant, alias string, started time.Time) bool {

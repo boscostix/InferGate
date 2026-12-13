@@ -14,7 +14,7 @@ const example = "../../configs/gateway.example.yaml"
 
 func cleanEnv(t *testing.T) {
 	t.Helper()
-	for _, k := range []string{"TENANCY_ENABLED", "RATE_LIMITING_ENABLED", "RATE_LIMITING_TENANT_ID", "RATE_LIMITING_DEFAULT_RPM", "RATE_LIMITING_DEFAULT_TPM", "REDIS_ADDRESS", "REDIS_TIMEOUT", "ROUTING_DEFAULT_STRATEGY", "SERVER_HOST", "SERVER_PORT", "SERVER_MAX_CONCURRENT_REQUESTS", "SERVER_MAX_QUEUE_SIZE", "SERVER_QUEUE_TIMEOUT", "SERVER_WRITE_TIMEOUT", "SERVER_REQUEST_TIMEOUT", "SERVER_SHUTDOWN_TIMEOUT", "TELEMETRY_LOG_LEVEL"} {
+	for _, k := range []string{"CACHE_ENABLED", "CACHE_TTL", "TENANCY_ENABLED", "RATE_LIMITING_ENABLED", "RATE_LIMITING_TENANT_ID", "RATE_LIMITING_DEFAULT_RPM", "RATE_LIMITING_DEFAULT_TPM", "REDIS_ADDRESS", "REDIS_TIMEOUT", "ROUTING_DEFAULT_STRATEGY", "SERVER_HOST", "SERVER_PORT", "SERVER_MAX_CONCURRENT_REQUESTS", "SERVER_MAX_QUEUE_SIZE", "SERVER_QUEUE_TIMEOUT", "SERVER_WRITE_TIMEOUT", "SERVER_REQUEST_TIMEOUT", "SERVER_SHUTDOWN_TIMEOUT", "TELEMETRY_LOG_LEVEL"} {
 		key := "INFERGATE_" + k
 		t.Setenv(key, "")
 		if err := os.Unsetenv(key); err != nil {
@@ -158,5 +158,25 @@ func TestTenantSettings(t *testing.T) {
 	*c.Providers[0].InputPrice = 4000000001
 	if _, err := c.Registry(); err == nil {
 		t.Error("accepted price outside supported range")
+	}
+}
+
+func TestCacheSettings(t *testing.T) {
+	cleanEnv(t)
+	t.Setenv("INFERGATE_CACHE_ENABLED", "true")
+	if _, err := Load(example); err == nil {
+		t.Fatal("allowed cache without tenant isolation")
+	}
+	t.Setenv("INFERGATE_TENANCY_ENABLED", "true")
+	t.Setenv("DATABASE_URL", "postgres://localhost")
+	t.Setenv("INFERGATE_ADMIN_KEY", rand.Text()+rand.Text())
+	t.Setenv("INFERGATE_CACHE_TTL", "0s")
+	if _, err := Load(example); err == nil {
+		t.Fatal("allowed zero TTL")
+	}
+	t.Setenv("INFERGATE_CACHE_TTL", "2m")
+	cfg, err := Load(example)
+	if err != nil || !cfg.Cache.Enabled || cfg.Cache.TTL != 2*time.Minute {
+		t.Fatal("cache override", err)
 	}
 }
