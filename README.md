@@ -83,6 +83,12 @@ The gateway selects one endpoint from the requested alias after filtering for en
 
 The gateway starts background probes at startup and repeats them every `health_check_interval` (10 seconds by default, zero disables probes). A failed probe excludes a provider until a probe succeeds. Upstream 429 or 503 responses independently suppress selection for `unavailable_duration` (5 seconds by default). A selection applies to one request. There are no retries.
 
+### Circuit recovery
+
+Each replica tracks one circuit per provider across all aliases. Five consecutive failures **or** a failure rate of at least 50% over 10 or more observations in 30 seconds opens the circuit. The settings are under `resilience.circuit_breaker` in the example configuration. The consecutive threshold applies independently of the time window. Timeouts and provider failures count. Caller cancellations, downstream write errors, local overload and client errors are ignored. Rate limiting suppresses the provider without tripping its circuit.
+
+The default cooldown is 15 seconds. It replaces the shorter local suppression when the circuit opens. A provider's explicit `Retry-After` on 429 or 503 and a failed active probe can extend exclusion. Successful health probes cannot reset a circuit. After cooldown up to two real requests can test recovery. Any trial failure reopens the circuit. After at least one success and all outstanding trials finish without a provider failure, the circuit closes and clears its history.
+
 ### Try weighted routing
 
 Run `make build && ./scripts/check-routing.sh` with Bash, curl and jq. The script starts the [two-provider example](configs/routing.example.yaml) on loopback ports 18080–18082. It sends eight requests through `auto`, verifies that weights 3 and 1 produce six `mock-a` and two `mock-b` completions, then stops the three processes. Leave `INFERGATE_MOCK_URL` unset when running the example manually so the two mocks retain their distinct addresses.

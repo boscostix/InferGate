@@ -59,6 +59,7 @@ func (r Routing) strategy() routing.Strategy {
 	}
 }
 
-func (r Routing) Router() *routing.Router {
-	return routing.New(r.strategy, r.Alpha, r.DefaultLatency, r.UnavailableDuration)
+func (c Config) Router() *routing.Router {
+	r := c.Routing
+	return routing.New(r.strategy, r.Alpha, r.DefaultLatency, r.UnavailableDuration, c.Resilience.CircuitBreaker)
 }

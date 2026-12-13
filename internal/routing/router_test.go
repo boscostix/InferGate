@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/boscostix/InferGate/internal/provider"
+	"github.com/boscostix/InferGate/internal/resilience"
+	"testing/synctest"
 )
 
 type fake struct {
@@ -35,7 +37,9 @@ func targets() []provider.Target {
 }
 
 func router(s Strategy) *Router {
-	return New(func() Strategy { return s }, .5, time.Second, time.Minute)
+	return New(func() Strategy { return s }, .5, time.Second, time.Minute, resilience.BreakerConfig{
+		FailureThreshold: 3, MinimumRequests: 10, FailureRateThreshold: .5, EvaluationWindow: time.Minute, Cooldown: time.Second, HalfOpenMaxRequests: 2,
+	})
 }
 
 func TestIndependentAliases(t *testing.T) {
@@ -140,4 +144,70 @@ func TestAtomicReservation(t *testing.T) {
 	if first.Name() == second.Name() {
 		t.Fatal("overbooked provider")
 	}
+}
+
+func TestCircuitRecovery(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := router(RoundRobin{})
+		one := targets()[:1]
+		one[0].MaxConcurrency = 10
+		selectA := func() *Route {
+			p, err := r.Select(t.Context(), "x", one, false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return p
+		}
+		excluded := func() {
+			if _, err := r.Select(t.Context(), "y", one, true); err == nil {
+				t.Fatal("admitted excluded provider on another alias")
+			}
+		}
+		stale := selectA()
+		for _, code := range []int{400, 401, 403, 404, 422, 400} {
+			selectA().finish(0, 0, provider.Failure(code), false)
+		}
+		if len(r.stats) != 0 {
+			t.Fatal("client errors changed health")
+		}
+		for _, code := range []int{500, 504, 503} {
+			selectA().finish(0, 0, provider.Failure(code), false)
+		}
+		stale.finish(time.Second, 0, nil, false)
+		r.SetAvailability("a", Availability{})
+		excluded()
+		time.Sleep(time.Second)
+		probe1, probe2 := selectA(), selectA()
+		excluded()
+		probe1.finish(0, 0, provider.Failure(500), false)
+		probe2.finish(time.Second, 0, nil, false)
+		excluded()
+		time.Sleep(time.Second)
+		selectA().finish(time.Second, 0, nil, false)
+		for range 3 {
+			selectA()
+		}
+	})
+}
+
+func TestRetryAfterOutlivesSuppression(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := router(RoundRobin{})
+		one := targets()[:1]
+		p, err := r.Select(t.Context(), "x", one, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		failure := provider.Failure(429)
+		failure.RetryAt = time.Now().Add(time.Hour)
+		p.finish(0, 0, failure, false)
+		time.Sleep(2 * time.Minute)
+		if _, err := r.Select(t.Context(), "x", one, false); err == nil {
+			t.Fatal("ignored provider cooldown")
+		}
+		time.Sleep(time.Hour)
+		if _, err := r.Select(t.Context(), "x", one, false); err != nil {
+			t.Fatal(err)
+		}
+	})
 }

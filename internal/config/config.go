@@ -16,11 +16,12 @@ import (
 )
 
 type Config struct {
-	Routing   Routing    `yaml:"routing"`
-	Limits    Limits     `yaml:"limits"`
-	Providers []Provider `yaml:"providers"`
-	Models    []Model    `yaml:"models"`
-	Server    struct {
+	Resilience Resilience `yaml:"resilience"`
+	Routing    Routing    `yaml:"routing"`
+	Limits     Limits     `yaml:"limits"`
+	Providers  []Provider `yaml:"providers"`
+	Models     []Model    `yaml:"models"`
+	Server     struct {
 		Host            string        `yaml:"host"`
 		Port            int           `yaml:"port"`
 		RequestTimeout  time.Duration `yaml:"request_timeout"`
@@ -36,7 +37,7 @@ type Config struct {
 }
 
 func Load(path string) (Config, error) {
-	c := Config{Routing: defaultRouting()}
+	c := Config{Routing: defaultRouting(), Resilience: defaultResilience()}
 	f, err := os.Open(path)
 	if err != nil {
 		return c, err
@@ -88,6 +89,9 @@ func Load(path string) (Config, error) {
 }
 
 func (c Config) validate() error {
+	if err := c.Resilience.CircuitBreaker.Validate(); err != nil {
+		return err
+	}
 	if err := c.Routing.validate(); err != nil {
 		return err
 	}

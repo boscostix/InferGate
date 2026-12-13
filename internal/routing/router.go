@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/boscostix/InferGate/internal/provider"
+	"github.com/boscostix/InferGate/internal/resilience"
 )
 
 // Availability is provider-wide. Circuit and quota owners can publish
@@ -18,6 +19,8 @@ type Availability struct {
 type providerState struct {
 	Availability
 	unavailableUntil time.Time
+	retryAt          time.Time
+	breaker          *resilience.Breaker
 	inFlight         int
 }
 
@@ -40,16 +43,17 @@ type Router struct {
 	policy            func() Strategy
 	alpha             float64
 	initial, cooldown time.Duration
+	breakerConfig     resilience.BreakerConfig
 }
 
-func New(policy func() Strategy, alpha float64, initial, cooldown time.Duration) *Router {
-	return &Router{policy: policy, alpha: alpha, initial: initial, cooldown: cooldown,
+func New(policy func() Strategy, alpha float64, initial, cooldown time.Duration, breaker resilience.BreakerConfig) *Router {
+	return &Router{breakerConfig: breaker, policy: policy, alpha: alpha, initial: initial, cooldown: cooldown,
 		providers: make(map[string]*providerState), stats: make(map[endpoint]observations), aliases: make(map[string]*rotation)}
 }
 
 func (r *Router) state(id string) *providerState {
 	if r.providers[id] == nil {
-		r.providers[id] = &providerState{}
+		r.providers[id] = &providerState{breaker: resilience.NewBreaker(r.breakerConfig)}
 	}
 	return r.providers[id]
 }
@@ -62,9 +66,10 @@ func (r *Router) SetAvailability(id string, a Availability) {
 
 // Route owns the chosen provider's reservation until Complete or Stream returns.
 type Route struct {
-	target provider.Target
-	key    endpoint
-	router *Router
+	target     provider.Target
+	key        endpoint
+	router     *Router
+	generation uint64
 }
 
 // Select receives enabled, capability-compatible mappings from the registry.
@@ -90,7 +95,7 @@ func (r *Router) Select(ctx context.Context, alias string, targets []provider.Ta
 	for _, t := range targets {
 		id := t.Provider.Name()
 		s := r.state(id)
-		if s.Unhealthy || s.CircuitOpen || s.QuotaExhausted || now.Before(s.unavailableUntil) {
+		if s.Unhealthy || s.CircuitOpen || s.QuotaExhausted || now.Before(s.unavailableUntil) || now.Before(s.retryAt) || !s.breaker.Available(now) {
 			continue
 		}
 		if s.inFlight >= t.MaxConcurrency {
@@ -120,8 +125,11 @@ func (r *Router) Select(ctx context.Context, alias string, targets []provider.Ta
 	key := cs[i].key()
 	a.calls++
 	a.last[key] = a.calls
-	r.state(key.provider).inFlight++
-	return &Route{eligible[i], key, r}, nil
+	state := r.state(key.provider)
+	// Eligibility and reservation use the same timestamp and selection lock.
+	generation, _ := state.breaker.Acquire(now)
+	state.inFlight++
+	return &Route{target: eligible[i], key: key, router: r, generation: generation}, nil
 }
 
 func (r *Router) ewma(old, sample time.Duration) time.Duration {
@@ -137,21 +145,37 @@ func (p *Route) finish(total, first time.Duration, err error, downstream bool) {
 	defer r.mu.Unlock()
 	s := r.state(p.key.provider)
 	s.inFlight--
+	if !s.breaker.Current(p.generation) {
+		return
+	}
+	now := time.Now()
 	if downstream || errors.Is(err, context.Canceled) {
+		s.breaker.Record(p.generation, resilience.Ignore, now)
 		return
 	}
 	o := r.stats[p.key]
 	failure := 0.0
 	if err != nil {
 		e := provider.Normalize(err)
-		if e.Type == "overloaded" || e.Status == 400 {
+		if e.RetryAt.After(s.retryAt) {
+			s.retryAt = e.RetryAt
+		}
+		if e.Status == 429 {
+			s.unavailableUntil = now.Add(r.cooldown)
+		}
+		if e.Type == "overloaded" || e.Status < 500 {
+			s.breaker.Record(p.generation, resilience.Ignore, now)
 			return
 		}
 		failure = 1
-		if e.Status == 503 || e.Status == 429 {
-			s.unavailableUntil = time.Now().Add(r.cooldown)
+		if s.breaker.Record(p.generation, resilience.Failure, now) {
+			// Circuit cooldown supersedes local suppression. Explicit upstream hints still apply.
+			s.unavailableUntil = time.Time{}
+		} else if e.Status == 503 {
+			s.unavailableUntil = now.Add(r.cooldown)
 		}
 	} else {
+		s.breaker.Record(p.generation, resilience.Success, now)
 		o.total = r.ewma(o.total, total)
 		if first > 0 {
 			o.firstToken = r.ewma(o.firstToken, first)

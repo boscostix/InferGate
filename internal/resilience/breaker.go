@@ -55,6 +55,8 @@ type Breaker struct {
 
 func NewBreaker(c BreakerConfig) *Breaker { return &Breaker{config: c} }
 
+func (b *Breaker) Current(generation uint64) bool { return generation == b.generation }
+
 func (b *Breaker) Available(now time.Time) bool {
 	return b.openUntil.IsZero() || (!now.Before(b.openUntil) && b.activeProbes+b.succeeded < b.config.HalfOpenMaxRequests)
 }

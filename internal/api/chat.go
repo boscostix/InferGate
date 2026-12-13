@@ -31,7 +31,7 @@ type Chat struct {
 
 func NewChat(reg *provider.Registry, cfg config.Config, key string) *Chat {
 	return &Chat{
-		router: cfg.Routing.Router(), registry: reg, bodyLimit: cfg.Limits.Body, tokenLimit: cfg.Limits.Tokens,
+		router: cfg.Router(), registry: reg, bodyLimit: cfg.Limits.Body, tokenLimit: cfg.Limits.Tokens,
 		timeout: cfg.Server.RequestTimeout, key: key, created: time.Now().Unix(),
 		writeTimeout: cfg.Server.WriteTimeout, queueTimeout: cfg.Server.QueueTimeout,
 		slots:    make(chan struct{}, cfg.Server.MaxConcurrent),

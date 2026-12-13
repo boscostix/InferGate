@@ -24,6 +24,14 @@ routing:
     cost: 0.25
     utilization: 0.25
     error_rate: 0.10
+resilience:
+  circuit_breaker:
+    failure_threshold: 5
+    minimum_requests: 10
+    failure_rate_threshold: 0.5
+    evaluation_window: 30s
+    cooldown: 15s
+    half_open_max_requests: 2
 providers:
   - id: mock
     type: mock
