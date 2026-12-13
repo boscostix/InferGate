@@ -17,7 +17,7 @@ flowchart LR
 
 ## Quick start
 
-From the repository root, run `make docker-up` with Docker Compose v2 or later. This starts a mock and a gateway on a private network and publishes the gateway on host loopback. No credentials, model downloads or external API calls are required.
+From the repository root, run `make docker-up` with Docker Compose v2 or later. This starts Redis, a mock and a gateway on a private network and publishes the gateway on host loopback. No credentials, model downloads or external API calls are required.
 
 For native development with Go 1.27.1, run `make mock` and `make run` in separate terminals.
 
@@ -106,6 +106,8 @@ Run `./scripts/check-routing.sh failover` after building to force all primary co
 
 ## Shared request and token quotas
 
+Compose enables quotas at 600 requests and 100,000 tokens per minute by default. Override the rate limit environment variables below before running `make docker-up`. The Redis service stays on the private network and keeps append-only data in a named volume across `make docker-down`.
+
 For a native gateway, start Redis and run `INFERGATE_RATE_LIMITING_ENABLED=true INFERGATE_REDIS_ADDRESS=127.0.0.1:6379 make run`. Native quotas are off by default so existing local configurations keep working. The [example YAML](configs/gateway.example.yaml) includes the new settings. All replicas must use the same Redis primary, tenant ID and limits. The tenant ID is configured by the operator until multi-tenant authentication lands.
 
 Each chat request consumes one request unit. The gateway estimates prompt size as one token per four UTF-8 bytes of message content, rounded up per message. It adds `max_tokens` or the configured output cap when omitted. Each additional attempt reserves its own tokens. Reported usage refunds unused capacity or incurs debt. Missing usage retains the full reservation. Standard responses include `X-InferGate-Usage-Source` set to `reported` or `unknown`. For streams, the gateway records unavailable usage in logs and Redis.
@@ -161,6 +163,14 @@ Compose uses the bundled file, binds to all interfaces inside the container and 
 | `make format` | Format Go sources |
 | `make docker-up` | Build and wait for a healthy container |
 | `make docker-down` | Remove the Compose container and network |
+
+To exercise shared quotas against a local test Redis, run the following command. Without the environment variable, Redis integration cases skip. Each test uses a unique tenant and expiring keys. CI runs them with a dedicated Redis service.
+
+```sh
+INFERGATE_TEST_REDIS_ADDRESS=127.0.0.1:6379 go test -race -count=1 -v ./internal/ratelimit ./internal/api
+```
+
+`TestSharedQuota` sends 100 concurrent requests across two independent gateway handlers and Redis clients. Both the five-request bucket and the 15-token bucket with three tokens per request must admit exactly five upstream calls in the initial burst.
 
 GitHub Actions runs these checks on pushes and pull requests, including live probes against the container.
 

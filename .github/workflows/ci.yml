@@ -6,6 +6,16 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s --health-timeout 2s --health-retries 10
+    env:
+      INFERGATE_TEST_REDIS_ADDRESS: 127.0.0.1:6379
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
@@ -15,7 +25,8 @@ jobs:
       - run: make lint
       - run: make build
       - run: make test
-      - run: make test-race
+      - name: Race-check shared Redis quotas and the full gateway suite
+        run: make test-race
       - name: Check weighted distribution across two local mock providers
         run: ./scripts/check-routing.sh
       - name: Check failover and circuit opening under persistent primary errors

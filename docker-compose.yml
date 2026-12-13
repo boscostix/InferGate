@@ -1,4 +1,14 @@
 services:
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - quota-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 10
   mock:
     build: .
     entrypoint: ["/app/mock-provider"]
@@ -12,12 +22,19 @@ services:
       retries: 5
   gateway:
     depends_on:
+      redis:
+        condition: service_healthy
       mock:
         condition: service_healthy
     build: .
     ports:
       - "127.0.0.1:${INFERGATE_SERVER_PORT:-8080}:8080"
     environment:
+      INFERGATE_REDIS_ADDRESS: redis:6379
+      INFERGATE_RATE_LIMITING_ENABLED: ${INFERGATE_RATE_LIMITING_ENABLED:-true}
+      INFERGATE_RATE_LIMITING_TENANT_ID: ${INFERGATE_RATE_LIMITING_TENANT_ID:-default}
+      INFERGATE_RATE_LIMITING_DEFAULT_RPM: ${INFERGATE_RATE_LIMITING_DEFAULT_RPM:-600}
+      INFERGATE_RATE_LIMITING_DEFAULT_TPM: ${INFERGATE_RATE_LIMITING_DEFAULT_TPM:-100000}
       INFERGATE_API_KEY: ${INFERGATE_API_KEY:-}
       INFERGATE_MOCK_URL: http://mock:8081
       INFERGATE_ROUTING_DEFAULT_STRATEGY: ${INFERGATE_ROUTING_DEFAULT_STRATEGY:-adaptive}
@@ -29,3 +46,6 @@ services:
       interval: 3s
       timeout: 2s
       retries: 5
+
+volumes:
+  quota-data:
