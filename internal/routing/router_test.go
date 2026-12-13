@@ -211,3 +211,32 @@ func TestRetryAfterOutlivesSuppression(t *testing.T) {
 		}
 	})
 }
+
+func TestLateRetryAfterSurvivesCircuitTransition(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := router(RoundRobin{})
+		r.breakerConfig.FailureThreshold = 1
+		one := targets()[:1]
+		one[0].MaxConcurrency = 3
+		reserve := func() *Route {
+			route, err := r.Select(t.Context(), "x", one, false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return route
+		}
+		a, b, c := reserve(), reserve(), reserve()
+		b.finish(0, 0, provider.Failure(500), false)
+		failure := provider.Failure(429)
+		failure.RetryAt = time.Now().Add(5 * time.Second)
+		a.finish(0, 0, failure, false)
+		failure.RetryAt = time.Now().Add(2 * time.Second)
+		c.finish(0, 0, failure, false)
+		time.Sleep(3 * time.Second)
+		if _, err := r.Select(t.Context(), "x", one, false); err == nil {
+			t.Fatal("lost provider retry deadline across generation change")
+		}
+		time.Sleep(2 * time.Second)
+		reserve().finish(time.Millisecond, 0, nil, false)
+	})
+}

@@ -145,6 +145,15 @@ func (p *Route) finish(total, first time.Duration, err error, downstream bool) {
 	defer r.mu.Unlock()
 	s := r.state(p.key.provider)
 	s.inFlight--
+	// The provider's explicit rate-limit deadline applies even to requests
+	// that started in an older circuit generation. Never shorten a newer hint.
+	var e *provider.Error
+	if err != nil {
+		e = provider.Normalize(err)
+		if e.RetryAt.After(s.retryAt) {
+			s.retryAt = e.RetryAt
+		}
+	}
 	if !s.breaker.Current(p.generation) {
 		return
 	}
@@ -155,11 +164,7 @@ func (p *Route) finish(total, first time.Duration, err error, downstream bool) {
 	}
 	o := r.stats[p.key]
 	failure := 0.0
-	if err != nil {
-		e := provider.Normalize(err)
-		if e.RetryAt.After(s.retryAt) {
-			s.retryAt = e.RetryAt
-		}
+	if e != nil {
 		if e.Status == 429 {
 			s.unavailableUntil = now.Add(r.cooldown)
 		}
