@@ -1,0 +1,29 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    entrypoint: ["/bin/sh", "-ec", "export POSTGRES_PASSWORD=$$(cat /proc/sys/kernel/random/uuid); exec docker-entrypoint.sh postgres"]
+    environment:
+      POSTGRES_DB: infergate
+      INFERGATE_DB_PASSWORD: ${INFERGATE_DB_PASSWORD:?Set a persistent database password}
+    volumes:
+      - tenant-data:/var/lib/postgresql/data
+      - ./deploy/docker/init.sql:/docker-entrypoint-initdb.d/01-role.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "gateway", "-d", "infergate"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  gateway:
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://gateway@postgres:5432/infergate?sslmode=disable
+      PGPASSWORD: ${INFERGATE_DB_PASSWORD:?Set a persistent database password}
+      INFERGATE_TENANCY_ENABLED: "true"
+      INFERGATE_ADMIN_KEY: ${INFERGATE_ADMIN_KEY:?Set a dedicated admin key}
+      INFERGATE_CACHE_ENABLED: ${INFERGATE_CACHE_ENABLED:-false}
+      INFERGATE_CACHE_TTL: ${INFERGATE_CACHE_TTL:-5m}
+
+volumes:
+  tenant-data:

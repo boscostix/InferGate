@@ -7,6 +7,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: infergate_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d infergate_test"
+          --health-interval 2s --health-timeout 2s --health-retries 15
       redis:
         image: redis:7.4-alpine
         ports:
@@ -15,6 +25,7 @@ jobs:
           --health-cmd "redis-cli ping"
           --health-interval 2s --health-timeout 2s --health-retries 10
     env:
+      INFERGATE_TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/infergate_test?sslmode=disable
       INFERGATE_TEST_REDIS_ADDRESS: 127.0.0.1:6379
     steps:
       - uses: actions/checkout@v5
@@ -56,3 +67,12 @@ jobs:
                 last.choices[0].finish_reason == "length")'
       - if: always()
         run: make docker-down
+      - name: Verify tenant migrations, authentication, cache and attempt accounting
+        run: |
+          export COMPOSE_FILE=docker-compose.yml:docker-compose.tenants.yml
+          export INFERGATE_ADMIN_KEY=$(openssl rand -hex 32)
+          export INFERGATE_DB_PASSWORD=$(openssl rand -hex 32)
+          export INFERGATE_CACHE_ENABLED=true
+          trap 'make docker-down' EXIT
+          make docker-up
+          ./scripts/check-tenancy.sh
