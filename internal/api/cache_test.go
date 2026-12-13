@@ -37,6 +37,7 @@ func TestCacheIdentity(t *testing.T) {
 		func(v *cacheIdentity) { v.Tenant = "b" },
 		func(v *cacheIdentity) { v.Model = "other" },
 		func(v *cacheIdentity) { v.Revision = "v2" },
+		func(v *cacheIdentity) { v.Origin = "http://other" },
 		func(v *cacheIdentity) { v.Provider = "q" },
 		func(v *cacheIdentity) { v.Request.Temperature = nil },
 		func(v *cacheIdentity) { v.Request.Messages = []provider.Message{} },

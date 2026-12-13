@@ -44,9 +44,6 @@ func (c Config) Registry() (*provider.Registry, error) {
 	}
 	reg := provider.NewRegistry()
 	for _, p := range c.Providers {
-		if p.Type == "mock" && os.Getenv("INFERGATE_MOCK_URL") != "" {
-			p.Base = os.Getenv("INFERGATE_MOCK_URL")
-		}
 		if (p.InputPrice == nil) != (p.OutputPrice == nil) || p.InputPrice != nil && (*p.InputPrice < 0 || *p.OutputPrice < 0 || *p.InputPrice > 4_000_000_000 || *p.OutputPrice > 4_000_000_000) {
 			return nil, errors.New("set both price fields between 0 and 4000000000 microUSD per million")
 		}

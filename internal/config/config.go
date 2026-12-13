@@ -60,6 +60,14 @@ func Load(path string) (Config, error) {
 	if err := d.Decode(new(any)); err != io.EOF {
 		return c, errors.New("expected a single YAML document")
 	}
+	// Resolve the origin once so routing and cache identities stay in sync.
+	if v := os.Getenv("INFERGATE_MOCK_URL"); v != "" {
+		for i, p := range c.Providers {
+			if p.Type == "mock" {
+				c.Providers[i].Base = v
+			}
+		}
+	}
 	if v, ok := os.LookupEnv("INFERGATE_SERVER_HOST"); ok {
 		c.Server.Host = v
 	}

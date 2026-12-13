@@ -180,3 +180,17 @@ func TestCacheSettings(t *testing.T) {
 		t.Fatal("cache override", err)
 	}
 }
+
+func TestProviderOriginOverride(t *testing.T) {
+	cleanEnv(t)
+	const origin = "http://other-mock:8081"
+	t.Setenv("INFERGATE_MOCK_URL", origin)
+	c, err := Load(example)
+	if err != nil || c.Providers[0].Base != origin {
+		t.Fatal("cache config lost provider override")
+	}
+	t.Setenv("INFERGATE_MOCK_URL", "invalid")
+	if _, err := c.Registry(); err != nil {
+		t.Fatal("registry did not use startup config", err)
+	}
+}
