@@ -90,6 +90,11 @@ func (s *server) chat(w http.ResponseWriter, r *http.Request) {
 	}
 	out := provider.Response{Model: req.Model}
 	out.Stamp()
+	prompt := 0
+	for _, m := range req.Messages {
+		prompt += len(strings.Fields(m.Content))
+	}
+	out.Usage = provider.Usage{Prompt: prompt, Completion: count, Total: prompt + count}
 	if req.Stream {
 		s.stream(w, ctx, out, count, interval, disconnect, reason)
 		return
@@ -97,11 +102,6 @@ func (s *server) chat(w http.ResponseWriter, r *http.Request) {
 	if !wait(ctx, time.Duration(count-1)*interval) {
 		return
 	}
-	prompt := 0
-	for _, m := range req.Messages {
-		prompt += len(strings.Fields(m.Content))
-	}
-	out.Usage = provider.Usage{Prompt: prompt, Completion: count, Total: prompt + count}
 	out.Choices = []provider.Choice{{Message: provider.Message{Role: "assistant", Content: "mock" + strings.Repeat(" token", count-1)}, FinishReason: reason}}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(out)
@@ -113,6 +113,9 @@ func (s *server) stream(w http.ResponseWriter, ctx context.Context, out provider
 	send := func(delta map[string]string, finish any) bool {
 		chunk := map[string]any{"id": out.ID, "created": out.Created, "model": out.Model, "object": "chat.completion.chunk",
 			"choices": []any{map[string]any{"index": 0, "delta": delta, "finish_reason": finish}}}
+		if finish != nil {
+			chunk["usage"] = out.Usage
+		}
 		data, _ := json.Marshal(chunk)
 		_, err := fmt.Fprintf(w, "data: %s\n\n", data)
 		return err == nil && rc.Flush() == nil

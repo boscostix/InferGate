@@ -16,9 +16,13 @@ type compatible struct {
 func (a *compatible) input(r Request) any {
 	input := struct {
 		Request
-		Limit *int `json:"max_completion_tokens,omitempty"`
+		StreamOptions map[string]bool `json:"stream_options,omitempty"`
+		Limit         *int            `json:"max_completion_tokens,omitempty"`
 	}{Request: r}
 	if !a.mock {
+		if r.Stream && r.StreamUsage != nil {
+			input.StreamOptions = map[string]bool{"include_usage": true}
+		}
 		input.Limit = r.MaxTokens
 		input.MaxTokens = nil
 	}
@@ -42,13 +46,13 @@ func (a *compatible) Complete(ctx context.Context, r Request) (Response, error) 
 func (a *compatible) Stream(ctx context.Context, r Request, emit Emit) error {
 	r.Stream = true
 	return a.request(ctx, "/v1/chat/completions", a.input(r), func(body io.Reader) error {
-		return readSSE(body, emit)
+		return readSSE(body, emit, r.StreamUsage)
 	})
 }
 
 // Parse data fields only. Comments, heartbeats and optional SSE fields do not
 // become part of the JSON payload.
-func readSSE(body io.Reader, emit Emit) error {
+func readSSE(body io.Reader, emit Emit, usage *Usage) error {
 	scanner := streamLines(body)
 	var event []byte
 	finished := false
@@ -87,6 +91,10 @@ func readSSE(body io.Reader, emit Emit) error {
 		}
 		if json.Unmarshal(payload, &chunk) != nil {
 			return Failure(503)
+		}
+		// Accept final counters on the finish event or on a usage-only trailer.
+		if usage != nil && chunk.Usage != nil && (finished || (len(chunk.Choices) == 1 && chunk.Choices[0].Finish != "")) {
+			*usage = *chunk.Usage
 		}
 		if finished && len(chunk.Choices) == 0 && chunk.Usage != nil {
 			continue

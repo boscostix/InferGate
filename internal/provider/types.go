@@ -14,6 +14,8 @@ type Message struct {
 }
 
 type Request struct {
+	// StreamUsage is an optional per-attempt result sink. It never crosses the wire.
+	StreamUsage *Usage    `json:"-"`
 	Model       string    `json:"model"`
 	Messages    []Message `json:"messages"`
 	Temperature *float64  `json:"temperature,omitempty"`

@@ -23,8 +23,15 @@ type ollamaResult struct {
 	Message    Message `json:"message"`
 	Done       bool    `json:"done"`
 	Reason     string  `json:"done_reason"`
-	Prompt     int     `json:"prompt_eval_count"`
-	Completion int     `json:"eval_count"`
+	Prompt     *int    `json:"prompt_eval_count"`
+	Completion *int    `json:"eval_count"`
+}
+
+func (r ollamaResult) usage() Usage {
+	if r.Prompt == nil || r.Completion == nil {
+		return Usage{}
+	}
+	return Usage{*r.Prompt, *r.Completion, *r.Prompt + *r.Completion}
 }
 
 func (a *ollama) Complete(ctx context.Context, r Request) (Response, error) {
@@ -38,7 +45,7 @@ func (a *ollama) Complete(ctx context.Context, r Request) (Response, error) {
 	if result.Reason == "" {
 		result.Reason = "stop"
 	}
-	out := Response{Model: r.Model, Choices: []Choice{{Message: result.Message, FinishReason: result.Reason}}, Usage: Usage{result.Prompt, result.Completion, result.Prompt + result.Completion}}
+	out := Response{Model: r.Model, Choices: []Choice{{Message: result.Message, FinishReason: result.Reason}}, Usage: result.usage()}
 	out.Stamp()
 	return out, nil
 }
@@ -59,6 +66,9 @@ func (a *ollama) Stream(ctx context.Context, r Request, emit Emit) error {
 				first = false
 			}
 			if part.Done {
+				if r.StreamUsage != nil {
+					*r.StreamUsage = part.usage()
+				}
 				if part.Reason == "" {
 					part.Reason = "stop"
 				}
