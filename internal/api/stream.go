@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/boscostix/InferGate/internal/provider"
+	"github.com/boscostix/InferGate/internal/ratelimit"
 )
 
 type streamChoice struct {
@@ -33,7 +34,7 @@ type streamSource interface {
 }
 
 // Write one event at a time. The next upstream read waits for this flush.
-func (c *Chat) stream(ctx context.Context, w http.ResponseWriter, p streamSource, req provider.Request) (bool, error) {
+func (c *Chat) stream(ctx context.Context, w http.ResponseWriter, p streamSource, req provider.Request, reservation *ratelimit.Reservation) (bool, error) {
 	current := chunk{ID: "chatcmpl-" + rand.Text(), Object: "chat.completion.chunk", Created: time.Now().Unix(), Model: req.Model}
 	rc := http.NewResponseController(w)
 	started := false
@@ -67,6 +68,10 @@ func (c *Chat) stream(ctx context.Context, w http.ResponseWriter, p streamSource
 		}
 		return nil
 	}
+	var usage provider.Usage
+	if reservation != nil {
+		req.StreamUsage = &usage
+	}
 	err := p.Stream(ctx, req, func(delta provider.Delta, finish string) error {
 		choice := streamChoice{Delta: delta}
 		if finish != "" {
@@ -79,6 +84,7 @@ func (c *Chat) stream(ctx context.Context, w http.ResponseWriter, p streamSource
 		}
 		return send(data)
 	})
+	c.settle(ctx, reservation, usage, p.Name())
 	if err == nil {
 		err = send([]byte("[DONE]"))
 	}

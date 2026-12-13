@@ -12,6 +12,15 @@ telemetry:
 limits:
   max_request_body_bytes: 1048576
   max_output_tokens: 4096
+rate_limiting:
+  enabled: false  # Compose enables quotas and supplies the shared Redis address.
+  tenant_id: default
+  default_rpm: 600
+  default_tpm: 100000
+  fail_closed: true
+redis:
+  address: "127.0.0.1:6379"
+  timeout: 500ms
 routing:
   default_strategy: adaptive
   ewma_alpha: 0.2

@@ -44,7 +44,7 @@ func TestRoutingRespectsCapabilities(t *testing.T) {
 			}
 		}
 	}
-	h := Router(func() bool { return true }, NewChat(reg, cfg, ""))
+	h := Router(func() bool { return true }, NewChat(reg, cfg, "", nil))
 	for _, tc := range []struct{ body, model string }{
 		{streamBody, "both-model"}, {streamBody, "both-model"}, {requestBody, "chat-model"}, {requestBody, "both-model"},
 	} {

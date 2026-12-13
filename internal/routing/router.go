@@ -190,6 +190,10 @@ func (p *Route) finish(total, first time.Duration, err error, downstream bool) {
 	r.stats[p.key] = o
 }
 
+// Release returns an unused reservation when admission fails before dispatch.
+// Call exactly one of Release, Complete or Stream for a selected route.
+func (p *Route) Release() { p.finish(0, 0, nil, true) }
+
 func (p *Route) Name() string  { return p.key.provider }
 func (p *Route) Model() string { return p.key.model }
 

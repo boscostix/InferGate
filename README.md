@@ -2,13 +2,14 @@
 
 [![CI](https://github.com/boscostix/InferGate/actions/workflows/ci.yml/badge.svg)](https://github.com/boscostix/InferGate/actions/workflows/ci.yml)
 
-InferGate routes text chat requests to a standalone mock, OpenAI or Ollama through an OpenAI-compatible HTTP API. **Iteration 4** adds provider circuit breakers and bounded failover for streaming and standard completions.
+InferGate routes text chat requests to a standalone mock, OpenAI or Ollama through an OpenAI-compatible HTTP API. **Iteration 5** coordinates request and token quotas across replicas using Redis.
 
 ```mermaid
 flowchart LR
     Client --> Gateway[Go HTTP gateway]
     Gateway --> Registry[Model and provider registry]
     Registry --> Routing[Routing policy]
+    Routing --> Redis[Shared quota reservations]
     Routing --> Mock[Standalone mock]
     Routing --> OpenAI
     Routing --> Ollama
@@ -103,6 +104,16 @@ Run `make build && ./scripts/check-routing.sh` with Bash, curl and jq. The scrip
 
 Run `./scripts/check-routing.sh failover` after building to force all primary completions to return HTTP 500. The script verifies that the secondary handles all eight requests and that the gateway stops sending work to the primary after five failures.
 
+## Shared request and token quotas
+
+For a native gateway, start Redis and run `INFERGATE_RATE_LIMITING_ENABLED=true INFERGATE_REDIS_ADDRESS=127.0.0.1:6379 make run`. Native quotas are off by default so existing local configurations keep working. The [example YAML](configs/gateway.example.yaml) includes the new settings. All replicas must use the same Redis primary, tenant ID and limits. The tenant ID is configured by the operator until multi-tenant authentication lands.
+
+Each chat request consumes one request unit. The gateway estimates prompt size as one token per four UTF-8 bytes of message content, rounded up per message. It adds `max_tokens` or the configured output cap when omitted. Each additional attempt reserves its own tokens. Reported usage refunds unused capacity or incurs debt. Missing usage retains the full reservation. Standard responses include `X-InferGate-Usage-Source` set to `reported` or `unknown`. For streams, the gateway records unavailable usage in logs and Redis.
+
+These token buckets permit an initial burst of one minute's quota followed by continuous refill. A rolling 60-second interval may include more than one bucket's capacity. Quota denials return HTTP 429 with `X-RateLimit-Limit-Requests` and `X-RateLimit-Limit-Tokens`. For a temporary deficit, `Retry-After` gives the wait in whole seconds assuming no intervening traffic. If a reservation exceeds the entire token bucket, reduce the prompt or output limit. Waiting cannot make it fit.
+
+With enforcement enabled, unavailable Redis causes HTTP 503 before inference. Only `rate_limiting.fail_closed: true` is supported. For an authenticated Redis primary, supply `INFERGATE_REDIS_PASSWORD` through the native gateway environment.
+
 ## Configuration
 
 The binary reads [gateway.example.yaml](configs/gateway.example.yaml) on startup. To customize it, copy it to `configs/local.yaml` and run the following command.
@@ -123,6 +134,12 @@ Environment variables override YAML values. Unknown YAML fields, multiple docume
 | server.max_queue_size | INFERGATE_SERVER_MAX_QUEUE_SIZE | 100 | Non-negative count, zero disables waiting |
 | server.queue_timeout | INFERGATE_SERVER_QUEUE_TIMEOUT | 2s | Positive maximum wait for a gateway slot |
 | server.shutdown_timeout | INFERGATE_SERVER_SHUTDOWN_TIMEOUT | 30s | Positive Go duration |
+| rate_limiting.enabled | INFERGATE_RATE_LIMITING_ENABLED | false | Boolean |
+| rate_limiting.tenant_id | INFERGATE_RATE_LIMITING_TENANT_ID | default | 1–128 ASCII letters, digits, underscores or hyphens |
+| rate_limiting.default_rpm | INFERGATE_RATE_LIMITING_DEFAULT_RPM | 600 | 1–1,000,000,000 |
+| rate_limiting.default_tpm | INFERGATE_RATE_LIMITING_DEFAULT_TPM | 100000 | 1–1,000,000,000 |
+| redis.address | INFERGATE_REDIS_ADDRESS | 127.0.0.1:6379 | Host and port |
+| redis.timeout | INFERGATE_REDIS_TIMEOUT | 500ms | Positive duration per Redis operation |
 | telemetry.log_level | INFERGATE_TELEMETRY_LOG_LEVEL | info | debug, info, warn, error |
 
 Streaming and standard chat requests share the same slots. Gateway requests beyond capacity can wait up to the queue timeout, subject to the total request deadline. Each provider has its own positive `max_concurrency` setting (100 in the example), shared across model aliases. A full gateway queue, an expired queue wait or saturation of every available provider returns HTTP 503 with `error.type` set to `overloaded`. Health probes and model discovery remain available.
@@ -155,5 +172,6 @@ GitHub Actions runs these checks on pushes and pull requests, including live pro
 - [Streaming and concurrency](docs/decisions/0004-streaming.md)
 - [Replica-local routing](docs/decisions/0005-routing.md)
 - [Provider failure isolation](docs/decisions/0006-resilience.md)
+- [Distributed quotas and settlement](docs/decisions/0007-quotas.md)
 
-Distributed quotas and tenant management are planned for later iterations.
+Multi-tenant authentication and durable usage accounting are planned for iteration 6.

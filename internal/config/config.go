@@ -16,12 +16,14 @@ import (
 )
 
 type Config struct {
-	Resilience Resilience `yaml:"resilience"`
-	Routing    Routing    `yaml:"routing"`
-	Limits     Limits     `yaml:"limits"`
-	Providers  []Provider `yaml:"providers"`
-	Models     []Model    `yaml:"models"`
-	Server     struct {
+	RateLimiting RateLimiting `yaml:"rate_limiting"`
+	Redis        Redis        `yaml:"redis"`
+	Resilience   Resilience   `yaml:"resilience"`
+	Routing      Routing      `yaml:"routing"`
+	Limits       Limits       `yaml:"limits"`
+	Providers    []Provider   `yaml:"providers"`
+	Models       []Model      `yaml:"models"`
+	Server       struct {
 		Host            string        `yaml:"host"`
 		Port            int           `yaml:"port"`
 		RequestTimeout  time.Duration `yaml:"request_timeout"`
@@ -37,7 +39,10 @@ type Config struct {
 }
 
 func Load(path string) (Config, error) {
-	c := Config{Routing: defaultRouting(), Resilience: defaultResilience()}
+	c := Config{
+		RateLimiting: RateLimiting{Tenant: "default", RPM: 600, TPM: 100000, FailClosed: true},
+		Redis:        Redis{Address: "127.0.0.1:6379", Timeout: 500 * time.Millisecond},
+		Routing:      defaultRouting(), Resilience: defaultResilience()}
 	f, err := os.Open(path)
 	if err != nil {
 		return c, err
@@ -54,7 +59,21 @@ func Load(path string) (Config, error) {
 	if v, ok := os.LookupEnv("INFERGATE_SERVER_HOST"); ok {
 		c.Server.Host = v
 	}
+	if v, ok := os.LookupEnv("INFERGATE_REDIS_ADDRESS"); ok {
+		c.Redis.Address = v
+	}
+	if v, ok := os.LookupEnv("INFERGATE_RATE_LIMITING_TENANT_ID"); ok {
+		c.RateLimiting.Tenant = v
+	}
+	if v, ok := os.LookupEnv("INFERGATE_RATE_LIMITING_ENABLED"); ok {
+		c.RateLimiting.Enabled, err = strconv.ParseBool(v)
+		if err != nil {
+			return c, errors.New("INFERGATE_RATE_LIMITING_ENABLED must be boolean")
+		}
+	}
 	for name, target := range map[string]*int{
+		"INFERGATE_RATE_LIMITING_DEFAULT_RPM":      &c.RateLimiting.RPM,
+		"INFERGATE_RATE_LIMITING_DEFAULT_TPM":      &c.RateLimiting.TPM,
 		"INFERGATE_SERVER_PORT":                    &c.Server.Port,
 		"INFERGATE_SERVER_MAX_CONCURRENT_REQUESTS": &c.Server.MaxConcurrent,
 		"INFERGATE_SERVER_MAX_QUEUE_SIZE":          &c.Server.MaxQueue,
@@ -67,6 +86,7 @@ func Load(path string) (Config, error) {
 		}
 	}
 	for name, target := range map[string]*time.Duration{
+		"INFERGATE_REDIS_TIMEOUT":           &c.Redis.Timeout,
 		"INFERGATE_SERVER_WRITE_TIMEOUT":    &c.Server.WriteTimeout,
 		"INFERGATE_SERVER_QUEUE_TIMEOUT":    &c.Server.QueueTimeout,
 		"INFERGATE_SERVER_REQUEST_TIMEOUT":  &c.Server.RequestTimeout,
@@ -89,6 +109,9 @@ func Load(path string) (Config, error) {
 }
 
 func (c Config) validate() error {
+	if err := c.validateQuotas(); err != nil {
+		return err
+	}
 	if err := c.Resilience.Validate(); err != nil {
 		return err
 	}

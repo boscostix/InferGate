@@ -13,6 +13,8 @@ import (
 
 	"github.com/boscostix/InferGate/internal/api"
 	"github.com/boscostix/InferGate/internal/config"
+	"github.com/boscostix/InferGate/internal/ratelimit"
+	"github.com/redis/go-redis/v9"
 )
 
 func main() {
@@ -41,7 +43,18 @@ func main() {
 		os.Exit(1)
 	}
 	timeout := cfg.Server.RequestTimeout
-	chat := api.NewChat(reg, cfg, os.Getenv("INFERGATE_API_KEY"))
+	var limiter *ratelimit.Limiter
+	if q := cfg.RateLimiting; q.Enabled {
+		d := cfg.Redis.Timeout
+		client := redis.NewClient(&redis.Options{
+			Addr: cfg.Redis.Address, Password: os.Getenv("INFERGATE_REDIS_PASSWORD"),
+			DialTimeout: d, ReadTimeout: d, WriteTimeout: d, PoolTimeout: d,
+			MaxRetries: -1, DialerRetries: 1, ContextTimeoutEnabled: true, PoolSize: 16, MaxActiveConns: 16,
+		})
+		defer func() { _ = client.Close() }()
+		limiter = ratelimit.New(client, q.Tenant, q.RPM, q.TPM, timeout)
+	}
+	chat := api.NewChat(reg, cfg, os.Getenv("INFERGATE_API_KEY"), limiter)
 	stopProbes := chat.StartProbes(ctx, cfg)
 	handler := api.Router(func() bool { return ctx.Err() == nil }, chat)
 	server := &http.Server{

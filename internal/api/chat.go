@@ -14,12 +14,16 @@ import (
 
 	"github.com/boscostix/InferGate/internal/config"
 	"github.com/boscostix/InferGate/internal/provider"
+	"github.com/boscostix/InferGate/internal/ratelimit"
 	"github.com/boscostix/InferGate/internal/resilience"
 	"github.com/boscostix/InferGate/internal/routing"
 	"github.com/go-chi/chi/v5"
 )
 
 type Chat struct {
+	limiter         *ratelimit.Limiter
+	quotas          config.RateLimiting
+	redisTimeout    time.Duration
 	retries         resilience.RetryPolicy
 	router          *routing.Router
 	registry        *provider.Registry
@@ -33,8 +37,9 @@ type Chat struct {
 	slots, admitted chan struct{}
 }
 
-func NewChat(reg *provider.Registry, cfg config.Config, key string) *Chat {
+func NewChat(reg *provider.Registry, cfg config.Config, key string, limiter *ratelimit.Limiter) *Chat {
 	return &Chat{
+		limiter: limiter, quotas: cfg.RateLimiting, redisTimeout: cfg.Redis.Timeout,
 		retries: cfg.Resilience.RetryPolicy,
 		router:  cfg.Router(), registry: reg, bodyLimit: cfg.Limits.Body, tokenLimit: cfg.Limits.Tokens,
 		timeout: cfg.Server.RequestTimeout, key: key, created: time.Now().Unix(),
@@ -158,7 +163,12 @@ func (c *Chat) dispatch(ctx context.Context, w http.ResponseWriter, req provider
 			}
 			break
 		}
-		committed, err := c.attempt(ctx, w, target, req)
+		reservation, ok := c.reserve(ctx, w, req, attempt == 1)
+		if !ok {
+			target.Release()
+			return
+		}
+		committed, err := c.attempt(ctx, w, target, req, reservation)
 		if err == nil || committed {
 			return
 		}
@@ -182,14 +192,20 @@ func (c *Chat) dispatch(ctx context.Context, w http.ResponseWriter, req provider
 	writeError(w, last)
 }
 
-func (c *Chat) attempt(ctx context.Context, w http.ResponseWriter, target *routing.Route, req provider.Request) (bool, error) {
+func (c *Chat) attempt(ctx context.Context, w http.ResponseWriter, target *routing.Route, req provider.Request, reservation *ratelimit.Reservation) (bool, error) {
 	req.Model = target.Model()
 	if req.Stream {
-		return c.stream(ctx, w, target, req)
+		return c.stream(ctx, w, target, req, reservation)
 	}
 	out, err := target.Complete(ctx, req)
+	c.settle(ctx, reservation, out.Usage, target.Name())
 	if err != nil {
 		return false, err
+	}
+	if reported(out.Usage) == nil {
+		w.Header().Set("X-InferGate-Usage-Source", "unknown")
+	} else {
+		w.Header().Set("X-InferGate-Usage-Source", "reported")
 	}
 	writeJSON(w, http.StatusOK, out)
 	return true, nil

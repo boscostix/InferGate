@@ -44,7 +44,7 @@ func failoverGateway(t *testing.T, cfg config.Config, upstreams ...http.Handler)
 			}
 		}
 	}
-	return Router(func() bool { return true }, NewChat(reg, cfg, "")), counts
+	return Router(func() bool { return true }, NewChat(reg, cfg, "", nil)), counts
 }
 
 func failoverConfig(t *testing.T) config.Config {

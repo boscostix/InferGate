@@ -32,7 +32,7 @@ func gateway(t *testing.T, h http.Handler, key string, timeout time.Duration) ht
 	cfg.Server.RequestTimeout = timeout
 	cfg.Limits.Body = 512
 	cfg.Limits.Tokens = 8
-	return Router(func() bool { return true }, NewChat(reg, cfg, key))
+	return Router(func() bool { return true }, NewChat(reg, cfg, key, nil))
 }
 
 func call(h http.Handler, body, key string) *httptest.ResponseRecorder {

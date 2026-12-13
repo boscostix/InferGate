@@ -197,7 +197,7 @@ func TestConcurrentLimits(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			h := Router(func() bool { return true }, NewChat(reg, cfg, ""))
+			h := Router(func() bool { return true }, NewChat(reg, cfg, "", nil))
 			server := httptest.NewServer(h)
 			defer server.Close()
 			resp := postStream(t, server)
@@ -248,7 +248,7 @@ func TestStalledClient(t *testing.T) {
 	defer cancel()
 	done := make(chan struct{})
 	go func() {
-		_, _ = c.stream(ctx, stalledWriter{httptest.NewRecorder(), server}, p, provider.Request{Model: "auto"})
+		_, _ = c.stream(ctx, stalledWriter{httptest.NewRecorder(), server}, p, provider.Request{Model: "auto"}, nil)
 		close(done)
 	}()
 	timeout := time.After(2 * time.Second)
@@ -273,7 +273,7 @@ func TestQueuedDisconnect(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	chat := NewChat(reg, cfg, "")
+	chat := NewChat(reg, cfg, "", nil)
 	// Hold the only active slot while the second request uploads and disconnects.
 	chat.admitted <- struct{}{}
 	chat.slots <- struct{}{}
