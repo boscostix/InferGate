@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"math"
 	"net"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -140,6 +141,23 @@ func Load(path string) (Config, error) {
 }
 
 func (c Config) validate() error {
+	// The OTLP SDK may otherwise silently recover from a bad URL by using
+	// its default address, including when authorization headers are configured.
+	if c.Telemetry.TracingEnabled {
+		for _, key := range []string{"OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"} {
+			if v, ok := os.LookupEnv(key); ok {
+				u, err := url.Parse(v)
+				if err != nil || u.Hostname() == "" || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil || u.RawQuery != "" || u.Fragment != "" || strings.HasSuffix(u.Host, ":") {
+					return fmt.Errorf("%s requires an HTTP(S) collector URL", key)
+				}
+				if port := u.Port(); port != "" {
+					if n, err := strconv.ParseUint(port, 10, 16); err != nil || n == 0 {
+						return fmt.Errorf("%s has an invalid port", key)
+					}
+				}
+			}
+		}
+	}
 	if err := c.validateQuotas(); err != nil {
 		return err
 	}

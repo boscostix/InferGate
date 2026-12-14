@@ -194,3 +194,20 @@ func TestProviderOriginOverride(t *testing.T) {
 		t.Fatal("registry did not use startup config", err)
 	}
 }
+
+func TestCollectorEndpoints(t *testing.T) {
+	cleanEnv(t)
+	t.Setenv("INFERGATE_TELEMETRY_TRACING_ENABLED", "true")
+	for _, key := range []string{"OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"} {
+		for _, bad := range []string{"https://user@localhost", "http://localhost:bogus", "http://localhost:70000", "grpc://host", "localhost:4318", "http://"} {
+			t.Setenv(key, bad)
+			if _, err := Load(example); err == nil || strings.Contains(err.Error(), bad) {
+				t.Errorf("expected sanitized error for %s", key)
+			}
+		}
+		t.Setenv(key, "http://localhost:4318/v1/traces")
+	}
+	if _, err := Load(example); err != nil {
+		t.Fatal(err)
+	}
+}
