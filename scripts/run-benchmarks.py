@@ -197,6 +197,10 @@ def metadata():
 
     return {
         "commit": safe("git", "rev-parse", "HEAD"),
+        "binary_sha256": {
+            name: hashlib.sha256((ROOT / "bin" / name).read_bytes()).hexdigest()
+            for name in ("gateway", "mock-provider", "benchload")
+        },
         "cpu": safe("sysctl", "-n", "machdep.cpu.brand_string"),
         "cores": os.cpu_count(),
         "memory_bytes": safe("sysctl", "-n", "hw.memsize"),
@@ -239,9 +243,6 @@ def load(urls, duration=5, concurrency=16, rate=0, stream=False, tokens=1):
 
 def run_load(urls, **kw):
     args, payload = load(urls, **kw)
-    job = subprocess.Popen(
-        args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
-    )
     observations = []
     before = {}
     for port in urls:
@@ -249,6 +250,9 @@ def run_load(urls, **kw):
             _, before[str(port)] = sample(port)
         except OSError:
             pass
+    job = subprocess.Popen(
+        args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+    )
     while job.poll() is None:
         for port in urls:
             try:
