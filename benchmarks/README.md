@@ -20,7 +20,7 @@ The direct-mock and gateway comparison sends the same one-token payload with 32 
 
 The scaling experiment uses 1, 2, 3, 5 and 10 gateway processes on the same host with 64 workers. It measures replica overhead within one shared CPU and memory budget. The shared-quota experiment independently verifies two gateways using the same Redis tenant and policy. Scale changes introduce no new token allowance.
 
-Stream experiments use 100, 500 and 1,000 workers, 100 ms mock first-token delay and four output tokens at 20 tokens per second. Workers issue another request after consuming the previous response. The sampled active-stream gauge records actual overlap. Worker count alone does not establish how many streams were simultaneously active.
+Stream experiments use 100, 500 and 1,000 workers, 100 ms mock first-token delay and four output tokens at 20 tokens per second. Workers issue another request after consuming the previous response. The sampled active-stream gauge records actual overlap. Worker count alone does not establish how many streams were simultaneously active. The scaling and stream experiments have zero additional warm-up and retain all three five-second samples for scaling.
 
 Routing comparisons use three providers with 100, 250 and 500 ms first-token delays, capacities 100, 200 and 300, weights 5, 3 and 2, and failure probabilities 1%, 2% and 5%. Each mock starts with seed 42 plus its provider index. All five policies receive the same repeated four-token streaming request with 16 workers. The changed phase reverses the first-token delays, then the outage phase stops the new fastest provider. Each policy runs three times with fresh gateway statistics and mock random seeds. Request scheduling and the number of completed requests differ among policies, so equal seeds do not imply identical provider failure sequences.
 
@@ -34,7 +34,7 @@ The soak uses eight workers capped at 20 starts per second for 1,800 seconds, 30
 
 Reports include the gateway/runner commit, hardware and software details, request byte count, duration, concurrency, maximum arrival rate, HTTP statuses and success counts. No client credential is written to a report. Latency and TTFT statistics use successful responses and nearest-rank percentiles. Invalid JSON, malformed SSE, missing finish reasons and incomplete streams count as failures even if the HTTP status is 200.
 
-Rate zero uses a fixed-worker closed loop. A positive rate caps request starts across all workers, and each worker still waits for its current call to finish. It has no external arrival queue. The completion rate divides successful completions by elapsed time including final draining. Per-request client timeouts are 30 seconds.
+Latency percentiles exclude rejected, failed and malformed responses, so interpret them with error rates and completion counts. Rate zero uses a fixed-worker closed loop. A positive rate caps request starts across all workers, and each worker still waits for its current call to finish. It has no external arrival queue. The completion rate divides successful completions by elapsed time including final draining. Per-request client timeouts are 30 seconds.
 
 The benchmark driver retains two floating-point latency values per successful stream for exact quantiles. This memory belongs to the load generator. Gateway resource samples target the gateway process. High-throughput long runs should account for the generator's memory separately.
 
