@@ -356,7 +356,10 @@ def suite(lab, args, report):
                     configuration=cfg,
                 )
             )
+    lab.close()
+    fast = lab.mock()
     for replicas in [1, 2, 3, 5, 10]:
+        checkpoint = len(lab.processes)
         endpoints = [lab.gateway([(fast, 2000)])[0] for _ in range(replicas)]
         for repeat in range(3):
             results.append(
@@ -367,6 +370,10 @@ def suite(lab, args, report):
                     result=run_load(endpoints, duration=args.duration, concurrency=64),
                 )
             )
+        for process in lab.processes[checkpoint:]:
+            process.terminate()
+            process.wait(10)
+    lab.close()
     for concurrent in [100, 500, 1000]:
         slow = lab.mock(latency=100, rate=20, tokens=4)
         port, _, _ = lab.gateway([(slow, 2000)])
@@ -383,6 +390,7 @@ def suite(lab, args, report):
                 ),
             )
         )
+        lab.close()
     policies = [
         "round_robin",
         "weighted_round_robin",
@@ -449,6 +457,7 @@ def suite(lab, args, report):
                 )
             )
             write(lab.folder / "partial-report.json", dict(report, results=results))
+            lab.close()
     report.update(scenario="suite", mocks=lab.mocks, results=results)
 
 
