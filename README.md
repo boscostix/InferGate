@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/boscostix/InferGate/actions/workflows/ci.yml/badge.svg)](https://github.com/boscostix/InferGate/actions/workflows/ci.yml)
 
-InferGate routes text chat requests to a standalone mock, OpenAI or Ollama through an OpenAI-compatible HTTP API. **Iteration 7** adds Prometheus metrics, a Grafana dashboard, JSON request logs, optional OpenTelemetry tracing and a multi-replica Helm deployment.
+InferGate routes text chat requests to a standalone mock, OpenAI or Ollama through an OpenAI-compatible HTTP API. **Iteration 8** adds reproducible load measurements and automated fault injection. The gateway includes Prometheus metrics, a Grafana dashboard, JSON request logs, optional OpenTelemetry tracing and a multi-replica Helm deployment.
 
 ```mermaid
 flowchart LR
@@ -262,3 +262,10 @@ GitHub Actions runs these checks on pushes and pull requests, including live pro
 - [Tenant authorization and accounting](docs/decisions/0008-tenants.md)
 
 Observability and cloud-native deployment are planned for iteration 7.
+
+
+## Performance and reliability measurements
+
+Run `make benchmark-build` and follow the [benchmark commands and methodology](benchmarks/README.md) for gateway overhead, streaming, replica scaling, shared quotas, routing, cache and soak experiments. The suite uses controllable mock inference servers and real Redis/PostgreSQL for stateful paths. Results include environment details and raw measurements.
+
+Run `make reliability` for isolated dependency outages, provider failures, replica termination, stream interruption and backpressure checks. The [fault matrix](tests/reliability/README.md) maps each scenario to its regression test. CI executes this suite alongside the Go race detector. The thirty-minute soak and throughput runs are explicit local experiments.

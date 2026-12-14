@@ -38,6 +38,8 @@ jobs:
       - run: make test
       - name: Race-check shared Redis quotas and the full gateway suite
         run: make test-race
+      - name: Inject dependency outages and verify bounded recovery
+        run: ./scripts/check-reliability.sh
       - name: Check weighted distribution across two local mock providers
         run: ./scripts/check-routing.sh
       - name: Check failover and circuit opening under persistent primary errors

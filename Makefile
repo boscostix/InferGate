@@ -1,4 +1,4 @@
-.PHONY: mock run build test test-race lint format docker-up docker-down
+.PHONY: benchmark-build reliability mock run build test test-race lint format docker-up docker-down
 
 run: build
 	./bin/gateway
@@ -28,3 +28,10 @@ docker-up:
 
 docker-down:
 	docker compose down
+
+
+benchmark-build: build
+	go build -trimpath -o bin/benchload ./cmd/benchload
+
+reliability:
+	./scripts/check-reliability.sh
