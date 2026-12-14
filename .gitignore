@@ -10,3 +10,5 @@
 .DS_Store
 !/configs/mock.example.yaml
 !/configs/routing.example.yaml
+__pycache__/
+/benchmarks/results/**/process-*.log
