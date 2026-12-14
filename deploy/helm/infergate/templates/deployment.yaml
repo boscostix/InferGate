@@ -1,0 +1,93 @@
+{{- if and (or .Values.tenancy.enabled .Values.ingress.enabled) (not .Values.existingSecret) }}
+{{- fail "tenancy or ingress requires existingSecret with auth credentials" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "infergate.selector" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- else if .Release.IsInstall }}
+  replicas: {{ .Values.autoscaling.minReplicas }}
+  {{- end }}
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      {{- include "infergate.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "infergate.selector" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: /metrics
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: {{ add 15 .Values.shutdownSeconds }}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: gateway
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          envFrom:
+            {{- if .Values.existingSecret }}
+            - secretRef:
+                name: {{ .Values.existingSecret }}
+            {{- end }}
+            - configMapRef:
+                name: {{ .Release.Name }}
+          {{- if and .Values.ingress.enabled (not .Values.tenancy.enabled) }}
+          env:
+            - name: INFERGATE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.existingSecret }}
+                  key: INFERGATE_API_KEY
+          {{- end }}
+          {{- if .Values.gatewayConfigMap }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/infergate
+              readOnly: true
+          {{- end }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 2
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+      {{- if .Values.gatewayConfigMap }}
+      volumes:
+        - name: config
+          configMap:
+            name: {{ .Values.gatewayConfigMap }}
+      {{- end }}

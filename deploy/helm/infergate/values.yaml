@@ -1,0 +1,47 @@
+replicaCount: 3
+image:
+  repository: infergate
+  tag: local
+  pullPolicy: IfNotPresent
+service:
+  port: 8080
+mock:
+  url: http://mock:8081
+redis:
+  address: redis:6379
+quota:
+  rpm: 600
+  tpm: 100000
+  tenant: default
+# Optional Kubernetes Secret with environment keys such as INFERGATE_API_KEY,
+# DATABASE_URL, INFERGATE_ADMIN_KEY, INFERGATE_REDIS_PASSWORD or OPENAI_API_KEY.
+existingSecret: ""
+tenancy:
+  enabled: false
+# Optional external ConfigMap with gateway.yaml, mounted in place of bundled YAML.
+# Set mock.url to "" to preserve individual upstream URLs in that file.
+gatewayConfigMap: ""
+tracing:
+  enabled: false
+  endpoint: http://jaeger:4318
+shutdownSeconds: 30
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: "1"
+    memory: 512Mi
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 10
+  targetCPU: 70
+pdb:
+  enabled: true
+  maxUnavailable: 1
+ingress:
+  enabled: false
+  className: ""
+  host: ""
+  tlsSecret: ""
