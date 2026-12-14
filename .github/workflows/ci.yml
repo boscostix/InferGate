@@ -42,6 +42,15 @@ jobs:
         run: ./scripts/check-routing.sh
       - name: Check failover and circuit opening under persistent primary errors
         run: ./scripts/check-routing.sh failover
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.19.0
+      - name: Lint and render gateway deployments
+        run: |
+          chart=deploy/helm/infergate
+          helm lint --strict "$chart"
+          helm template infergate "$chart" >/dev/null
+          helm template infergate "$chart" --set existingSecret=credentials,tenancy.enabled=true,ingress.enabled=true,ingress.host=infergate.example.org,autoscaling.enabled=false >/dev/null
       - run: make docker-up
       - name: Check container probes
         run: |
@@ -65,6 +74,8 @@ jobs:
               (.[0:-1] | map(.[6:] | fromjson) |
                 length == 4 and all(.object == "chat.completion.chunk") and
                 last.choices[0].finish_reason == "length")'
+      - name: Check the Prometheus scrape through the provisioned Grafana dashboard
+        run: ./scripts/check-monitoring.sh
       - if: always()
         run: make docker-down
       - name: Verify tenant migrations, authentication, cache and attempt accounting
