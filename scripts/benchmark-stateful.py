@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Measure shared quotas and exact cache with disposable Redis/PostgreSQL."""
 
-import importlib.util
 import contextlib
+import importlib.util
 import json
 import os
 import secrets

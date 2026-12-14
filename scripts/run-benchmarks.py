@@ -1,7 +1,16 @@
 #!/usr/bin/env python3
 """Run isolated native gateways and mocks, recording reproducible JSON artifacts."""
 
-import argparse, contextlib, json, os, platform, secrets, socket, subprocess, sys, tempfile, time, urllib.request
+import argparse
+import hashlib
+import json
+import os
+import platform
+import secrets
+import socket
+import subprocess
+import time
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
