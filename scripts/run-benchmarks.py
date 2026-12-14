@@ -15,7 +15,7 @@ def fetch(url):
     return urllib.request.urlopen(url,timeout=3).read().decode()
 class Lab:
     def __init__(self,folder):
-        self.folder=folder;self.processes=[];self.files=[];self.mocks=[]
+        self.folder=folder;self.processes=[];self.files=[];self.mocks=[];self.mock_processes={}
     def start(self,binary,settings):
         log=open(self.folder/f"process-{len(self.processes)}.log","w")
         p=subprocess.Popen([str(ROOT/"bin"/binary)],env=dict(ENV,**settings),stdout=log,stderr=subprocess.STDOUT)
@@ -33,8 +33,17 @@ class Lab:
         cfg={"mock":{"seed":seed,"latency_ms":0,"time_to_first_token_ms":latency,"tokens_per_second":rate,"output_tokens":tokens,"failure_probability":failure,"rate_limit_probability":0,"unavailable_probability":0,"timeout_probability":0,"timeout_ms":1000,"disconnect_probability":0,"slow_probability":0,"slow_tokens_per_second":1}}
         path=self.folder/f"mock-{port}.json";path.write_text(json.dumps(cfg))
         p=self.start("mock-provider",{"INFERGATE_MOCK_ADDR":f"127.0.0.1:{port}","INFERGATE_MOCK_CONFIG":str(path)})
-        self.ready(port,p);self.mocks.append((port,cfg))
+        self.ready(port,p);self.mocks.append((port,cfg));self.mock_processes[port]=(p,path)
         return port
+    def change_mock(self,port,latency):
+        old,path=self.mock_processes[port]
+        old.terminate();old.wait(10)
+        cfg=json.loads(path.read_text())
+        cfg["mock"]["time_to_first_token_ms"]=latency
+        path.write_text(json.dumps(cfg))
+        p=self.start("mock-provider",{"INFERGATE_MOCK_ADDR":f"127.0.0.1:{port}","INFERGATE_MOCK_CONFIG":str(path)})
+        self.ready(port,p);self.mock_processes[port]=(p,path)
+        return cfg
     def gateway(self,providers,policy="adaptive",redis=None,quota=(1000000,1000000000),tenant=None):
         port=free_port()
         cfg={"server":{"host":"127.0.0.1","port":port,"request_timeout":"15s","shutdown_timeout":"5s","write_timeout":"1s","max_concurrent_requests":2000,"max_queue_size":100,"queue_timeout":"1s"},"telemetry":{"log_level":"error","prometheus_enabled":True},"limits":{"max_request_body_bytes":1048576,"max_output_tokens":64},"providers":[],"models":[{"alias":"auto","endpoints":[]}],"routing":{"default_strategy":policy,"health_check_interval":"0s","exploration_interval":10}}
@@ -125,6 +134,19 @@ def suite(lab,args,report):
             _,metrics=sample(port)
             (lab.folder/f"routing-{policy}-{repeat}.prom").write_text(metrics)
             results.append(dict(scenario="routing_stable",policy=policy,repeat=repeat,warmup=warm,configuration=cfg,result=value))
+                changed=[lab.change_mock(endpoint,latency) for endpoint,latency in zip(mocks,[500,250,100])]
+            change=run_load([port],duration=args.duration,concurrency=16,stream=True,tokens=4)
+            _,metrics=sample(port)
+            (lab.folder/f"routing-changed-{policy}-{repeat}.prom").write_text(metrics)
+            results.append(dict(scenario="routing_changed",policy=policy,repeat=repeat,mocks=changed,result=change))
+            # Stop the new fast endpoint and measure first successful failover.
+            failing,_=lab.mock_processes[mocks[2]]
+            failing.terminate();failing.wait(10)
+            outage=run_load([port],duration=args.duration,concurrency=16,stream=True,tokens=4)
+            _,metrics=sample(port)
+            (lab.folder/f"routing-outage-{policy}-{repeat}.prom").write_text(metrics)
+            results.append(dict(scenario="provider_outage",policy=policy,repeat=repeat,result=outage))
+            write(lab.folder/"partial-report.json",dict(report,results=results))
     report.update(scenario="suite",mocks=lab.mocks,results=results)
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
