@@ -14,7 +14,7 @@ const example = "../../configs/gateway.example.yaml"
 
 func cleanEnv(t *testing.T) {
 	t.Helper()
-	for _, k := range []string{"CACHE_ENABLED", "CACHE_TTL", "TENANCY_ENABLED", "RATE_LIMITING_ENABLED", "RATE_LIMITING_TENANT_ID", "RATE_LIMITING_DEFAULT_RPM", "RATE_LIMITING_DEFAULT_TPM", "REDIS_ADDRESS", "REDIS_TIMEOUT", "ROUTING_DEFAULT_STRATEGY", "SERVER_HOST", "SERVER_PORT", "SERVER_MAX_CONCURRENT_REQUESTS", "SERVER_MAX_QUEUE_SIZE", "SERVER_QUEUE_TIMEOUT", "SERVER_WRITE_TIMEOUT", "SERVER_REQUEST_TIMEOUT", "SERVER_SHUTDOWN_TIMEOUT", "TELEMETRY_LOG_LEVEL", "TELEMETRY_PROMETHEUS_ENABLED", "TELEMETRY_TRACING_ENABLED"} {
+	for _, k := range []string{"CACHE_ENABLED", "CACHE_TTL", "TENANCY_ENABLED", "RATE_LIMITING_ENABLED", "RATE_LIMITING_TENANT_ID", "RATE_LIMITING_DEFAULT_RPM", "RATE_LIMITING_DEFAULT_TPM", "REDIS_ADDRESS", "REDIS_TIMEOUT", "ROUTING_DEFAULT_STRATEGY", "SERVER_HOST", "SERVER_PORT", "SERVER_MAX_CONCURRENT_REQUESTS", "SERVER_MAX_QUEUE_SIZE", "SERVER_QUEUE_TIMEOUT", "SERVER_WRITE_TIMEOUT", "SERVER_REQUEST_TIMEOUT", "SERVER_SHUTDOWN_TIMEOUT", "TELEMETRY_LOG_LEVEL", "TELEMETRY_PROMETHEUS_ENABLED", "TELEMETRY_TRACING_ENABLED", "OLLAMA_ENABLED"} {
 		key := "INFERGATE_" + k
 		t.Setenv(key, "")
 		if err := os.Unsetenv(key); err != nil {
@@ -56,7 +56,7 @@ func TestLoad(t *testing.T) {
 func TestInvalidOverrides(t *testing.T) {
 	cleanEnv(t)
 	for _, tc := range []struct{ key, value string }{
-		{"TELEMETRY_TRACING_ENABLED", "invalid"}, {"TELEMETRY_PROMETHEUS_ENABLED", "invalid"}, {"SERVER_HOST", "bad host"}, {"SERVER_PORT", "0"}, {"SERVER_PORT", "65536"}, {"SERVER_PORT", "abc"},
+		{"OLLAMA_ENABLED", "bad"}, {"TELEMETRY_TRACING_ENABLED", "invalid"}, {"TELEMETRY_PROMETHEUS_ENABLED", "invalid"}, {"SERVER_HOST", "bad host"}, {"SERVER_PORT", "0"}, {"SERVER_PORT", "65536"}, {"SERVER_PORT", "abc"},
 		{"SERVER_MAX_CONCURRENT_REQUESTS", "0"}, {"SERVER_MAX_QUEUE_SIZE", "-1"},
 		{"SERVER_WRITE_TIMEOUT", "0s"}, {"SERVER_QUEUE_TIMEOUT", "-1ms"},
 		{"SERVER_REQUEST_TIMEOUT", "-1s"}, {"SERVER_REQUEST_TIMEOUT", "10"}, {"SERVER_SHUTDOWN_TIMEOUT", "0s"}, {"TELEMETRY_LOG_LEVEL", "trace"},
@@ -209,5 +209,21 @@ func TestCollectorEndpoints(t *testing.T) {
 	}
 	if _, err := Load(example); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestComposeProviders(t *testing.T) {
+	cleanEnv(t)
+	t.Setenv("INFERGATE_OLLAMA_ENABLED", "true")
+	cfg, err := Load("../../deploy/docker/gateway.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.Providers) != 3 || !cfg.Providers[2].Enabled || cfg.Providers[0].Base == cfg.Providers[1].Base {
+		t.Fatal("expected separate mock origins and an enabled Ollama provider")
+	}
+	t.Setenv("INFERGATE_API_KEY", "")
+	if _, err = cfg.Registry(); err == nil {
+		t.Fatal("unprotected Ollama provider")
 	}
 }

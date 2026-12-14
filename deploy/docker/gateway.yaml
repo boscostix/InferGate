@@ -1,0 +1,52 @@
+server:
+  host: "0.0.0.0"
+  port: 8080
+  request_timeout: 120s
+  write_timeout: 10s
+  max_concurrent_requests: 1000
+  max_queue_size: 100
+  queue_timeout: 2s
+  shutdown_timeout: 30s
+telemetry:
+  log_level: info
+limits:
+  max_request_body_bytes: 1048576
+  max_output_tokens: 4096
+providers:
+  - id: mock
+    type: mock
+    revision: mock-v1
+    input_microusd_per_million: 0
+    output_microusd_per_million: 0
+    base_url: http://mock:8081
+    enabled: true
+    weight: 3
+    estimated_cost: 0
+    max_concurrency: 100
+  - id: mock-secondary
+    type: mock
+    revision: mock-v1
+    input_microusd_per_million: 0
+    output_microusd_per_million: 0
+    base_url: http://mock-secondary:8081
+    enabled: true
+    weight: 1
+    estimated_cost: 1
+    max_concurrency: 50
+  - id: ollama
+    type: ollama
+    base_url: http://ollama:11434
+    enabled: false
+    weight: 1
+    max_concurrency: 4
+models:
+  - alias: auto
+    endpoints:
+      - provider: mock
+        model: mock-model
+      - provider: mock-secondary
+        model: mock-model
+  - alias: local
+    endpoints:
+      - provider: ollama
+        model: llama3.2

@@ -9,20 +9,40 @@ services:
       interval: 2s
       timeout: 2s
       retries: 10
-  mock:
+  mock: &mock
     build: .
     entrypoint: ["/app/mock-provider"]
     environment:
       INFERGATE_MOCK_ADDR: "0.0.0.0:8081"
+    volumes:
+      - ${INFERGATE_PRIMARY_CONFIG:-./configs/mock.example.yaml}:/app/configs/mock.example.yaml:ro
     read_only: true
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/healthz"]
       interval: 2s
       timeout: 2s
       retries: 5
+  mock-secondary:
+    <<: *mock
+    volumes:
+      - ${INFERGATE_SECONDARY_CONFIG:-./deploy/docker/secondary.yaml}:/app/configs/mock.example.yaml:ro
+  postgres:
+    image: postgres:17-alpine
+    entrypoint: ["/bin/sh", "-ec", "export POSTGRES_PASSWORD=$$(cat /proc/sys/kernel/random/uuid); exec docker-entrypoint.sh postgres"]
+    environment:
+      POSTGRES_DB: infergate
+    volumes:
+      - postgres-dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "infergate"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
   gateway:
     depends_on:
       redis:
+        condition: service_healthy
+      mock-secondary:
         condition: service_healthy
       mock:
         condition: service_healthy
@@ -36,16 +56,64 @@ services:
       INFERGATE_RATE_LIMITING_DEFAULT_RPM: ${INFERGATE_RATE_LIMITING_DEFAULT_RPM:-600}
       INFERGATE_RATE_LIMITING_DEFAULT_TPM: ${INFERGATE_RATE_LIMITING_DEFAULT_TPM:-100000}
       INFERGATE_API_KEY: ${INFERGATE_API_KEY:-}
-      INFERGATE_MOCK_URL: http://mock:8081
+      INFERGATE_CONFIG: /app/configs/compose.yaml
+      INFERGATE_OLLAMA_ENABLED: ${INFERGATE_OLLAMA_ENABLED:-false}
+      INFERGATE_TELEMETRY_TRACING_ENABLED: ${INFERGATE_TELEMETRY_TRACING_ENABLED:-false}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://jaeger:4318}
       INFERGATE_ROUTING_DEFAULT_STRATEGY: ${INFERGATE_ROUTING_DEFAULT_STRATEGY:-adaptive}
       INFERGATE_TELEMETRY_LOG_LEVEL: ${INFERGATE_TELEMETRY_LOG_LEVEL:-info}
     read_only: true
-    stop_grace_period: 35s
+    volumes:
+      - ./deploy/docker/gateway.yaml:/app/configs/compose.yaml:ro
+    stop_grace_period: 40s
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/readyz"]
       interval: 3s
       timeout: 2s
       retries: 5
 
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    ports:
+      - "127.0.0.1:${INFERGATE_PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
+      interval: 3s
+      timeout: 2s
+      retries: 15
+  grafana:
+    image: grafana/grafana:12.4.2
+    entrypoint: ["/bin/sh", "-ec", "export GF_SECURITY_ADMIN_PASSWORD=$$(cat /proc/sys/kernel/random/uuid); exec /run.sh"]
+    ports:
+      - "127.0.0.1:${INFERGATE_GRAFANA_PORT:-3000}:3000"
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/operations.json
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+  jaeger:
+    profiles: [tracing]
+    image: jaegertracing/all-in-one:1.76.0
+    ports:
+      - "127.0.0.1:${INFERGATE_JAEGER_PORT:-16686}:16686"
+  ollama:
+    profiles: [ollama]
+    image: ollama/ollama:0.12.11
+    volumes:
+      - ollama-data:/root/.ollama
+
 volumes:
+  postgres-dev:
+  ollama-data:
   quota-data:

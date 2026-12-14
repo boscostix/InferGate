@@ -1,0 +1,14 @@
+mock:
+  seed: 42
+  latency_ms: 0
+  time_to_first_token_ms: 250
+  tokens_per_second: 50
+  output_tokens: 24
+  failure_probability: 0
+  rate_limit_probability: 0
+  unavailable_probability: 0
+  timeout_probability: 0
+  timeout_ms: 130000
+  disconnect_probability: 0
+  slow_probability: 0
+  slow_tokens_per_second: 2

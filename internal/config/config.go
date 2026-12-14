@@ -64,6 +64,17 @@ func Load(path string) (Config, error) {
 	if err := d.Decode(new(any)); err != io.EOF {
 		return c, errors.New("expected a single YAML document")
 	}
+	if v, ok := os.LookupEnv("INFERGATE_OLLAMA_ENABLED"); ok {
+		enabled, err := strconv.ParseBool(v)
+		if err != nil {
+			return c, errors.New("INFERGATE_OLLAMA_ENABLED must be boolean")
+		}
+		for i, p := range c.Providers {
+			if p.Type == "ollama" {
+				c.Providers[i].Enabled = enabled
+			}
+		}
+	}
 	// Resolve the origin once so routing and cache identities stay in sync.
 	if v := os.Getenv("INFERGATE_MOCK_URL"); v != "" {
 		for i, p := range c.Providers {
