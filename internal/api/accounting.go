@@ -37,6 +37,7 @@ func (c *Chat) start(ctx context.Context, w http.ResponseWriter, id tenant.Tenan
 	defer cancel()
 	req, err := c.platform.store.Begin(timed, id.ID, alias, started)
 	if err != nil {
+		c.persistenceFailure()
 		serviceError(w)
 		return false
 	}
@@ -70,6 +71,7 @@ func (c *Chat) finish(ctx context.Context, status string) {
 		status = "accounting_incomplete"
 	}
 	if err := c.platform.store.Finish(timed, c.session.request, status); err != nil {
+		c.persistenceFailure()
 		slog.Error("request accounting unavailable", "request_id", c.session.request.ID)
 	}
 }
@@ -106,6 +108,13 @@ func (c *Chat) record(ctx context.Context, id, model string, usage provider.Usag
 	defer cancel()
 	if err := c.platform.store.Record(timed, c.session.request.ID, a); err != nil {
 		c.session.incomplete = true
+		c.persistenceFailure()
 		slog.Error("attempt accounting unavailable", "request_id", c.session.request.ID, "attempt", a.Number)
+	}
+}
+
+func (c *Chat) persistenceFailure() {
+	if c.metrics != nil {
+		c.metrics.PersistenceFailures.Inc()
 	}
 }

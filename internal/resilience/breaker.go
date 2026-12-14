@@ -138,3 +138,14 @@ func (b *Breaker) observe(outcome Outcome, now time.Time) (requests, failures in
 	}
 	return
 }
+
+// State reports closed (0), open (1) or half-open (2) without reserving a trial.
+func (b *Breaker) State(now time.Time) int {
+	if b.openUntil.IsZero() {
+		return 0
+	}
+	if now.Before(b.openUntil) {
+		return 1
+	}
+	return 2
+}

@@ -74,8 +74,10 @@ func (c *Chat) cached(ctx context.Context, w http.ResponseWriter, target *routin
 	data, err := c.platform.redis.Get(timed, key).Bytes()
 	var entry cacheEntry
 	if err != nil || json.Unmarshal(data, &entry) != nil || entry.Key != key || !cacheable(entry.Response, target.Model()) {
+		c.metrics.CacheMisses.Inc()
 		return false
 	}
+	c.metrics.CacheHits.Inc()
 	target.Release()
 	zero := 0
 	settle, stop := context.WithTimeout(context.WithoutCancel(ctx), c.redisTimeout)

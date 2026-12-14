@@ -229,3 +229,17 @@ func (p *Route) Stream(ctx context.Context, req provider.Request, emit provider.
 		return sendErr
 	})
 }
+
+// CircuitState samples the current state, even between recovery attempts.
+func (r *Router) CircuitState(id string) int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	s := r.providers[id]
+	if s == nil {
+		return 0
+	}
+	if s.CircuitOpen {
+		return 1
+	}
+	return s.breaker.State(time.Now())
+}

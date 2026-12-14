@@ -18,6 +18,9 @@ func Router(ready func() bool, chat *Chat) http.Handler {
 		probe(w, http.StatusOK, "ready")
 	})
 	if chat != nil {
+		if chat.exposeMetrics {
+			r.Method(http.MethodGet, "/metrics", chat.metrics.Handler)
+		}
 		r.Mount("/v1", chat.routes())
 		if chat.platform != nil {
 			r.Mount("/admin/v1", chat.adminRoutes())

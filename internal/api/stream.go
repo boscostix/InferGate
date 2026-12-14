@@ -69,13 +69,19 @@ func (c *Chat) stream(ctx context.Context, w http.ResponseWriter, p streamSource
 		return nil
 	}
 	var usage provider.Usage
-	if reservation != nil {
+	if reservation != nil || c.exposeMetrics {
 		req.StreamUsage = &usage
 	}
+	c.beginAttempt(ctx, p.Name())
+	downstream := false
 	startedAt := time.Now()
 	err := p.Stream(ctx, req, func(delta provider.Delta, finish string) error {
 		if delta.Content != "" {
 			c.firstToken()
+			if o := observationFor(ctx); o != nil && o.firstToken == 0 {
+				o.firstToken = time.Since(o.started)
+				c.metrics.FirstToken.Observe(o.firstToken.Seconds())
+			}
 		}
 		choice := streamChoice{Delta: delta}
 		if finish != "" {
@@ -86,8 +92,11 @@ func (c *Chat) stream(ctx context.Context, w http.ResponseWriter, p streamSource
 		if err != nil {
 			return err
 		}
-		return send(data)
+		sendErr := send(data)
+		downstream = sendErr != nil
+		return sendErr
 	})
+	c.endAttempt(ctx, startedAt, usage, err, downstream)
 	c.record(ctx, p.Name(), req.Model, usage, startedAt, err)
 	c.settle(ctx, reservation, usage, p.Name())
 	if err == nil {
@@ -96,6 +105,9 @@ func (c *Chat) stream(ctx context.Context, w http.ResponseWriter, p streamSource
 	}
 	if err == nil || !started {
 		return started, err
+	}
+	if o := observationFor(ctx); o != nil {
+		o.partial = true
 	}
 	// Headers and content have been committed. EOF without [DONE] signals truncation.
 	reason := provider.Normalize(err).Type

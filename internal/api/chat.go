@@ -16,11 +16,15 @@ import (
 	"github.com/boscostix/InferGate/internal/ratelimit"
 	"github.com/boscostix/InferGate/internal/resilience"
 	"github.com/boscostix/InferGate/internal/routing"
+	"github.com/boscostix/InferGate/internal/telemetry"
 	"github.com/boscostix/InferGate/internal/tenant"
 	"github.com/go-chi/chi/v5"
 )
 
 type Chat struct {
+	metrics         *telemetry.Metrics
+	strategy        string
+	exposeMetrics   bool
 	platform        *platform
 	session         *session
 	limiter         *ratelimit.Limiter
@@ -40,10 +44,18 @@ type Chat struct {
 }
 
 func NewChat(reg *provider.Registry, cfg config.Config, key string, limiter *ratelimit.Limiter) *Chat {
+	router := cfg.Router()
+	var ids []string
+	for _, p := range cfg.Providers {
+		if p.Enabled {
+			ids = append(ids, p.ID)
+		}
+	}
 	return &Chat{
+		metrics: telemetry.New(ids, cfg.Routing.DefaultStrategy, router.CircuitState), strategy: cfg.Routing.DefaultStrategy, exposeMetrics: cfg.Telemetry.PrometheusEnabled,
 		limiter: limiter, quotas: cfg.RateLimiting, redisTimeout: cfg.Redis.Timeout,
 		retries: cfg.Resilience.RetryPolicy,
-		router:  cfg.Router(), registry: reg, bodyLimit: cfg.Limits.Body, tokenLimit: cfg.Limits.Tokens,
+		router:  router, registry: reg, bodyLimit: cfg.Limits.Body, tokenLimit: cfg.Limits.Tokens,
 		timeout: cfg.Server.RequestTimeout, key: key, created: time.Now().Unix(),
 		writeTimeout: cfg.Server.WriteTimeout, queueTimeout: cfg.Server.QueueTimeout,
 		slots:    make(chan struct{}, cfg.Server.MaxConcurrent),
@@ -74,9 +86,8 @@ func (c *Chat) acquire(ctx context.Context) error {
 
 func (c *Chat) routes() http.Handler {
 	r := chi.NewRouter()
-	r.Use(c.authenticate)
-	r.Get("/models", c.models)
-	r.Post("/chat/completions", c.complete)
+	r.With(c.authenticate).Get("/models", c.models)
+	r.With(c.observe, c.authenticate).Post("/chat/completions", c.complete)
 	return r
 }
 
@@ -152,6 +163,10 @@ func (c *Chat) complete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer func() { <-c.slots }()
+	if req.Stream {
+		c.metrics.ActiveStreams.Inc()
+		defer c.metrics.ActiveStreams.Dec()
+	}
 	scoped := *c
 	if !scoped.start(ctx, w, id, req.Model, started) {
 		return
@@ -218,8 +233,10 @@ func (c *Chat) attempt(ctx context.Context, w http.ResponseWriter, target *routi
 	if req.Stream {
 		return c.stream(ctx, w, target, req, reservation)
 	}
+	c.beginAttempt(ctx, target.Name())
 	started := time.Now()
 	out, err := target.Complete(ctx, req)
+	c.endAttempt(ctx, started, out.Usage, err, false)
 	c.record(ctx, target.Name(), req.Model, out.Usage, started, err)
 	c.settle(ctx, reservation, out.Usage, target.Name())
 	if err != nil {

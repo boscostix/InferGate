@@ -36,7 +36,8 @@ type Config struct {
 		ShutdownTimeout time.Duration `yaml:"shutdown_timeout"`
 	} `yaml:"server"`
 	Telemetry struct {
-		LogLevel string `yaml:"log_level"`
+		PrometheusEnabled bool   `yaml:"prometheus_enabled"`
+		LogLevel          string `yaml:"log_level"`
 	} `yaml:"telemetry"`
 }
 
@@ -47,6 +48,7 @@ func Load(path string) (Config, error) {
 		RateLimiting: RateLimiting{Tenant: "default", RPM: 600, TPM: 100000, FailClosed: true},
 		Redis:        Redis{Address: "127.0.0.1:6379", Timeout: 500 * time.Millisecond},
 		Routing:      defaultRouting(), Resilience: defaultResilience()}
+	c.Telemetry.PrometheusEnabled = true
 	f, err := os.Open(path)
 	if err != nil {
 		return c, err
@@ -110,6 +112,12 @@ func Load(path string) (Config, error) {
 			if err != nil {
 				return c, fmt.Errorf("%s must be a duration", name)
 			}
+		}
+	}
+	if v, ok := os.LookupEnv("INFERGATE_TELEMETRY_PROMETHEUS_ENABLED"); ok {
+		c.Telemetry.PrometheusEnabled, err = strconv.ParseBool(v)
+		if err != nil {
+			return c, errors.New("INFERGATE_TELEMETRY_PROMETHEUS_ENABLED must be boolean")
 		}
 	}
 	if v, ok := os.LookupEnv("INFERGATE_TELEMETRY_LOG_LEVEL"); ok {

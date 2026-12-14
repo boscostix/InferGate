@@ -34,6 +34,7 @@ func (c *Chat) reserve(ctx context.Context, w http.ResponseWriter, req provider.
 		}
 		var limit *ratelimit.LimitError
 		if errors.As(err, &limit) {
+			c.metrics.Rejected.Inc()
 			w.Header().Set("X-RateLimit-Limit-Requests", strconv.Itoa(c.quotas.RPM))
 			w.Header().Set("X-RateLimit-Limit-Tokens", strconv.Itoa(c.quotas.TPM))
 			failure := provider.Failure(429)

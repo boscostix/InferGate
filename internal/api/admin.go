@@ -65,6 +65,9 @@ func (c *Chat) authenticate(next http.Handler) http.Handler {
 		case err != nil:
 			serviceError(w)
 		default:
+			if o := observationFor(r.Context()); o != nil && c.platform.cfg.Routing.ValidPolicy(principal.Routing) {
+				o.strategy = principal.Routing
+			}
 			w.Header().Set("Cache-Control", "private, no-store")
 			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), principalKey{}, principal)))
 		}
