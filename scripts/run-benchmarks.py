@@ -239,7 +239,42 @@ def load(urls, duration=5, concurrency=16, rate=0, stream=False, tokens=1):
 
 def run_load(urls, **kw):
     args, payload = load(urls, **kw)
-    return json.loads(command(*args))
+    job = subprocess.Popen(
+        args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+    )
+    observations = []
+    before = {}
+    for port in urls:
+        try:
+            _, before[str(port)] = sample(port)
+        except OSError:
+            pass
+    while job.poll() is None:
+        for port in urls:
+            try:
+                values, metrics = sample(port)
+                for line in metrics.splitlines():
+                    if line.startswith("infergate_provider_inflight_requests{"):
+                        label, value = line.split()
+                        values[label] = float(value)
+                observations.append(dict(port=port, **values))
+            except OSError:
+                pass
+        time.sleep(0.2)
+    output, error = job.communicate()
+    if job.returncode:
+        raise RuntimeError(error)
+    result = json.loads(output)
+    result["resource_samples"] = observations
+    result["metrics_before"] = before
+    result["metrics_after"] = {}
+    for port in urls:
+        try:
+            _, metrics = sample(port)
+            result["metrics_after"][str(port)] = metrics
+        except OSError:
+            pass
+    return result
 
 
 def sample(port):
