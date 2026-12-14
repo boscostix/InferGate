@@ -12,6 +12,8 @@ import (
 	"github.com/boscostix/InferGate/internal/provider"
 	"github.com/boscostix/InferGate/internal/ratelimit"
 	"github.com/boscostix/InferGate/internal/routing"
+	"github.com/boscostix/InferGate/internal/telemetry"
+	"github.com/redis/go-redis/v9"
 )
 
 const cacheHeader = "X-InferGate-Cache"
@@ -71,7 +73,9 @@ func (c *Chat) cached(ctx context.Context, w http.ResponseWriter, target *routin
 	w.Header().Set(cacheHeader, "miss")
 	timed, cancel := context.WithTimeout(ctx, c.redisTimeout)
 	defer cancel()
+	timed, span := telemetry.Start(timed, "cache.lookup")
 	data, err := c.platform.redis.Get(timed, key).Bytes()
+	telemetry.End(span, err != nil && err != redis.Nil)
 	var entry cacheEntry
 	if err != nil || json.Unmarshal(data, &entry) != nil || entry.Key != key || !cacheable(entry.Response, target.Model()) {
 		c.metrics.CacheMisses.Inc()
@@ -82,7 +86,10 @@ func (c *Chat) cached(ctx context.Context, w http.ResponseWriter, target *routin
 	zero := 0
 	settle, stop := context.WithTimeout(context.WithoutCancel(ctx), c.redisTimeout)
 	defer stop()
-	if err := reservation.Reconcile(settle, &zero); err != nil {
+	settle, reconcile := telemetry.Start(settle, "quota.reconcile")
+	err = reservation.Reconcile(settle, &zero)
+	telemetry.End(reconcile, err != nil)
+	if err != nil {
 		slog.Warn("cache hit token settlement unavailable")
 	}
 	c.finish(ctx, "cached")

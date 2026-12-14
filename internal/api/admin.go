@@ -15,6 +15,7 @@ import (
 	"github.com/boscostix/InferGate/internal/config"
 	"github.com/boscostix/InferGate/internal/provider"
 	"github.com/boscostix/InferGate/internal/ratelimit"
+	"github.com/boscostix/InferGate/internal/telemetry"
 	"github.com/boscostix/InferGate/internal/tenant"
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
@@ -41,21 +42,26 @@ type principalKey struct{}
 
 func (c *Chat) authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, auth := telemetry.Start(r.Context(), "authentication")
 		if c.platform == nil {
 			if c.key != "" && subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+c.key)) != 1 {
+				telemetry.End(auth, true)
 				writeError(w, provider.Failure(401))
 				return
 			}
+			auth.End()
 			next.ServeHTTP(w, r)
 			return
 		}
 		key, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 		if !ok || len(r.Header.Values("Authorization")) != 1 {
+			telemetry.End(auth, true)
 			writeError(w, provider.Failure(401))
 			return
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), c.platform.cfg.Tenancy.Timeout)
 		principal, err := c.platform.store.Authenticate(ctx, key)
+		telemetry.End(auth, err != nil)
 		cancel()
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):

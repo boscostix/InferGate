@@ -9,6 +9,7 @@ import (
 
 	"github.com/boscostix/InferGate/internal/provider"
 	"github.com/boscostix/InferGate/internal/ratelimit"
+	"github.com/boscostix/InferGate/internal/telemetry"
 )
 
 // Estimate text independently per message so every nonempty message costs
@@ -28,7 +29,9 @@ func (c *Chat) reserve(ctx context.Context, w http.ResponseWriter, req provider.
 	timed, cancel := context.WithTimeout(ctx, c.redisTimeout)
 	defer cancel()
 	if c.limiter != nil {
+		timed, span := telemetry.Start(timed, "quota.reserve")
 		reservation, err := c.limiter.Reserve(timed, estimate(req), first)
+		telemetry.End(span, err != nil)
 		if err == nil {
 			return reservation, true
 		}
@@ -78,7 +81,10 @@ func (c *Chat) settle(ctx context.Context, r *ratelimit.Reservation, usage provi
 	if total == nil {
 		slog.Info("token usage unavailable", "provider", providerID, "usage_source", "unknown")
 	}
-	if err := r.Reconcile(timed, total); err != nil {
+	timed, span := telemetry.Start(timed, "quota.reconcile")
+	err := r.Reconcile(timed, total)
+	telemetry.End(span, err != nil)
+	if err != nil {
 		slog.Warn("quota reconciliation unavailable", "provider", providerID)
 	}
 }

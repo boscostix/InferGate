@@ -10,6 +10,7 @@ server:
 telemetry:
   log_level: info
   prometheus_enabled: true
+  tracing_enabled: false
 limits:
   max_request_body_bytes: 1048576
   max_output_tokens: 4096

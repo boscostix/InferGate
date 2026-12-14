@@ -10,6 +10,7 @@ import (
 	"github.com/boscostix/InferGate/internal/provider"
 	"github.com/boscostix/InferGate/internal/ratelimit"
 	"github.com/boscostix/InferGate/internal/routing"
+	"github.com/boscostix/InferGate/internal/telemetry"
 	"github.com/boscostix/InferGate/internal/tenant"
 )
 
@@ -35,7 +36,9 @@ func (c *Chat) start(ctx context.Context, w http.ResponseWriter, id tenant.Tenan
 	}
 	timed, cancel := context.WithTimeout(ctx, c.platform.cfg.Tenancy.Timeout)
 	defer cancel()
+	timed, span := telemetry.Start(timed, "usage.begin")
 	req, err := c.platform.store.Begin(timed, id.ID, alias, started)
+	telemetry.End(span, err != nil)
 	if err != nil {
 		c.persistenceFailure()
 		serviceError(w)
@@ -70,7 +73,10 @@ func (c *Chat) finish(ctx context.Context, status string) {
 	if c.session.incomplete {
 		status = "accounting_incomplete"
 	}
-	if err := c.platform.store.Finish(timed, c.session.request, status); err != nil {
+	timed, span := telemetry.Start(timed, "usage.finish")
+	err := c.platform.store.Finish(timed, c.session.request, status)
+	telemetry.End(span, err != nil)
+	if err != nil {
 		c.persistenceFailure()
 		slog.Error("request accounting unavailable", "request_id", c.session.request.ID)
 	}
@@ -106,7 +112,10 @@ func (c *Chat) record(ctx context.Context, id, model string, usage provider.Usag
 	}
 	timed, cancel := context.WithTimeout(context.WithoutCancel(ctx), c.platform.cfg.Tenancy.Timeout)
 	defer cancel()
-	if err := c.platform.store.Record(timed, c.session.request.ID, a); err != nil {
+	timed, span := telemetry.Start(timed, "usage.attempt")
+	writeErr := c.platform.store.Record(timed, c.session.request.ID, a)
+	telemetry.End(span, writeErr != nil)
+	if writeErr != nil {
 		c.session.incomplete = true
 		c.persistenceFailure()
 		slog.Error("attempt accounting unavailable", "request_id", c.session.request.ID, "attempt", a.Number)

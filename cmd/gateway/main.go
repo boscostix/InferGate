@@ -14,6 +14,7 @@ import (
 	"github.com/boscostix/InferGate/internal/api"
 	"github.com/boscostix/InferGate/internal/config"
 	"github.com/boscostix/InferGate/internal/ratelimit"
+	"github.com/boscostix/InferGate/internal/telemetry"
 	"github.com/boscostix/InferGate/internal/tenant"
 	"github.com/redis/go-redis/v9"
 )
@@ -67,6 +68,14 @@ func main() {
 		}
 		defer db.Close()
 		chat.EnableTenancy(cfg, db, client, os.Getenv("INFERGATE_ADMIN_KEY"))
+	}
+	if cfg.Telemetry.TracingEnabled {
+		shutdown, err := telemetry.StartTracing(ctx)
+		if err != nil {
+			slog.Error("trace configuration failed")
+			os.Exit(1)
+		}
+		defer shutdown()
 	}
 	stopProbes := chat.StartProbes(ctx, cfg)
 	handler := api.Router(func() bool { return ctx.Err() == nil }, chat)

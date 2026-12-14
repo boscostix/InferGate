@@ -11,8 +11,13 @@ import (
 	"net/http/httptrace"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/boscostix/InferGate/internal/telemetry"
+	"go.opentelemetry.io/otel/propagation"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type adapter struct {
@@ -99,8 +104,15 @@ func (a adapter) request(ctx context.Context, path string, input any, consume fu
 		req.Header.Set("Authorization", "Bearer "+a.key)
 	}
 	var dispatched atomic.Bool
-	trace := &httptrace.ClientTrace{WroteHeaders: func() { dispatched.Store(true) }}
-	resp, err := client.Do(req.WithContext(httptrace.WithClientTrace(ctx, trace)))
+	hooks := &httptrace.ClientTrace{WroteHeaders: func() { dispatched.Store(true) }}
+	if trace.SpanContextFromContext(ctx).IsValid() {
+		propagation.TraceContext{}.Inject(ctx, propagation.HeaderCarrier(req.Header))
+		_, span := telemetry.Start(ctx, "upstream.connection")
+		var once sync.Once
+		hooks.GotConn = func(httptrace.GotConnInfo) { once.Do(func() { span.End() }) }
+		defer once.Do(func() { telemetry.End(span, true) })
+	}
+	resp, err := client.Do(req.WithContext(httptrace.WithClientTrace(ctx, hooks)))
 	if err != nil {
 		if dispatched.Load() {
 			return ambiguous(transportError(err))

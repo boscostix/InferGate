@@ -36,6 +36,7 @@ type Config struct {
 		ShutdownTimeout time.Duration `yaml:"shutdown_timeout"`
 	} `yaml:"server"`
 	Telemetry struct {
+		TracingEnabled    bool   `yaml:"tracing_enabled"`
 		PrometheusEnabled bool   `yaml:"prometheus_enabled"`
 		LogLevel          string `yaml:"log_level"`
 	} `yaml:"telemetry"`
@@ -112,6 +113,12 @@ func Load(path string) (Config, error) {
 			if err != nil {
 				return c, fmt.Errorf("%s must be a duration", name)
 			}
+		}
+	}
+	if v, ok := os.LookupEnv("INFERGATE_TELEMETRY_TRACING_ENABLED"); ok {
+		c.Telemetry.TracingEnabled, err = strconv.ParseBool(v)
+		if err != nil {
+			return c, errors.New("INFERGATE_TELEMETRY_TRACING_ENABLED must be boolean")
 		}
 	}
 	if v, ok := os.LookupEnv("INFERGATE_TELEMETRY_PROMETHEUS_ENABLED"); ok {

@@ -12,6 +12,7 @@ import (
 
 	"github.com/boscostix/InferGate/internal/provider"
 	"github.com/boscostix/InferGate/internal/ratelimit"
+	"github.com/boscostix/InferGate/internal/telemetry"
 )
 
 type streamChoice struct {
@@ -75,8 +76,15 @@ func (c *Chat) stream(ctx context.Context, w http.ResponseWriter, p streamSource
 	c.beginAttempt(ctx, p.Name())
 	downstream := false
 	startedAt := time.Now()
-	err := p.Stream(ctx, req, func(delta provider.Delta, finish string) error {
+	execution, span := telemetry.Start(ctx, "provider.execution")
+	_, ttft := telemetry.Start(execution, "time_to_first_token")
+	streaming, streamSpan := telemetry.Start(execution, "response.streaming")
+	err := p.Stream(streaming, req, func(delta provider.Delta, finish string) error {
 		if delta.Content != "" {
+			if ttft != nil {
+				ttft.End()
+				ttft = nil
+			}
 			c.firstToken()
 			if o := observationFor(ctx); o != nil && o.firstToken == 0 {
 				o.firstToken = time.Since(o.started)
@@ -96,6 +104,11 @@ func (c *Chat) stream(ctx context.Context, w http.ResponseWriter, p streamSource
 		downstream = sendErr != nil
 		return sendErr
 	})
+	if ttft != nil {
+		telemetry.End(ttft, true)
+	}
+	telemetry.End(streamSpan, err != nil)
+	telemetry.End(span, err != nil)
 	c.endAttempt(ctx, startedAt, usage, err, downstream)
 	c.record(ctx, p.Name(), req.Model, usage, startedAt, err)
 	c.settle(ctx, reservation, usage, p.Name())

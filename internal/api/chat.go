@@ -22,6 +22,7 @@ import (
 )
 
 type Chat struct {
+	tracing         bool
 	metrics         *telemetry.Metrics
 	strategy        string
 	exposeMetrics   bool
@@ -52,6 +53,7 @@ func NewChat(reg *provider.Registry, cfg config.Config, key string, limiter *rat
 		}
 	}
 	return &Chat{
+		tracing: cfg.Telemetry.TracingEnabled,
 		metrics: telemetry.New(ids, cfg.Routing.DefaultStrategy, router.CircuitState), strategy: cfg.Routing.DefaultStrategy, exposeMetrics: cfg.Telemetry.PrometheusEnabled,
 		limiter: limiter, quotas: cfg.RateLimiting, redisTimeout: cfg.Redis.Timeout,
 		retries: cfg.Resilience.RetryPolicy,
@@ -184,7 +186,9 @@ func (c *Chat) complete(w http.ResponseWriter, r *http.Request) {
 func (c *Chat) dispatch(ctx context.Context, w http.ResponseWriter, req provider.Request, targets []provider.Target) {
 	var last error
 	for attempt := 1; ; attempt++ {
-		target, err := c.selectRoute(ctx, req, targets)
+		selection, span := telemetry.Start(ctx, "provider.selection")
+		target, err := c.selectRoute(selection, req, targets)
+		telemetry.End(span, err != nil)
 		if err != nil {
 			if last == nil {
 				last = err
@@ -235,7 +239,9 @@ func (c *Chat) attempt(ctx context.Context, w http.ResponseWriter, target *routi
 	}
 	c.beginAttempt(ctx, target.Name())
 	started := time.Now()
-	out, err := target.Complete(ctx, req)
+	execution, span := telemetry.Start(ctx, "provider.execution")
+	out, err := target.Complete(execution, req)
+	telemetry.End(span, err != nil)
 	c.endAttempt(ctx, started, out.Usage, err, false)
 	c.record(ctx, target.Name(), req.Model, out.Usage, started, err)
 	c.settle(ctx, reservation, out.Usage, target.Name())

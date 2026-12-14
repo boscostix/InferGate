@@ -10,6 +10,9 @@ import (
 	"time"
 
 	"github.com/boscostix/InferGate/internal/provider"
+	"github.com/boscostix/InferGate/internal/telemetry"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 )
 
 // observation is confined to the request goroutine, including stream callbacks.
@@ -45,6 +48,10 @@ func (c *Chat) observe(next http.Handler) http.Handler {
 		o := &observation{ResponseWriter: w, started: time.Now(), strategy: c.strategy}
 		w.Header().Set("X-Request-ID", rand.Text())
 		ctx := context.WithValue(r.Context(), observationKey{}, o)
+		var server trace.Span
+		if c.tracing {
+			ctx, server = telemetry.Server(ctx, r.Header)
+		}
 		next.ServeHTTP(o, r.WithContext(ctx))
 		elapsed := time.Since(o.started)
 		if o.status == 0 {
@@ -66,6 +73,11 @@ func (c *Chat) observe(next http.Handler) http.Handler {
 		}
 		if o.known {
 			fields = append(fields, "input_tokens", o.input, "output_tokens", o.output)
+		}
+		if server != nil {
+			server.SetAttributes(attribute.Int("http.response.status_code", o.status), attribute.String("infergate.strategy", o.strategy))
+			fields = append(fields, "trace_id", server.SpanContext().TraceID().String())
+			telemetry.End(server, o.status >= 500 || o.partial)
 		}
 		slog.InfoContext(ctx, "request completed", fields...)
 	})
