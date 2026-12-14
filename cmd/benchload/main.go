@@ -63,7 +63,7 @@ func execute(c *http.Client, url, payload, key string, cache bool) sample {
 	if resp.StatusCode == 200 {
 		if strings.HasPrefix(resp.Header.Get("Content-Type"), "text/event-stream") {
 			scanner := bufio.NewScanner(io.LimitReader(resp.Body, 8<<20))
-			done := false
+			done, finished, malformed := false, false, false
 			for scanner.Scan() {
 				line := scanner.Text()
 				if !strings.HasPrefix(line, "data:") {
@@ -71,6 +71,10 @@ func execute(c *http.Client, url, payload, key string, cache bool) sample {
 				}
 				data := strings.TrimSpace(strings.TrimPrefix(line, "data:"))
 				if data == "[DONE]" {
+					if done || !finished {
+						malformed = true
+						break
+					}
 					done = true
 					continue
 				}
@@ -80,15 +84,16 @@ func execute(c *http.Client, url, payload, key string, cache bool) sample {
 						Finish *string `json:"finish_reason"`
 					}
 				}
-				if done || json.Unmarshal([]byte(data), &event) != nil {
-					out.valid = false
+				if done || finished || json.Unmarshal([]byte(data), &event) != nil || len(event.Choices) != 1 {
+					malformed = true
 					break
 				}
-				if len(event.Choices) > 0 && event.Choices[0].Delta.Content != "" && out.first == 0 {
+				finished = event.Choices[0].Finish != nil && *event.Choices[0].Finish != ""
+				if event.Choices[0].Delta.Content != "" && out.first == 0 {
 					out.first = float64(time.Since(start).Microseconds()) / 1000
 				}
 			}
-			out.valid = done && scanner.Err() == nil && out.first > 0
+			out.valid = !malformed && done && finished && scanner.Err() == nil && out.first > 0
 		} else {
 			var body struct {
 				Choices []struct {
