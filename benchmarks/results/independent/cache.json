@@ -1,0 +1,848 @@
+{
+  "commit": "9fc4c3387c131e5a0773a0d58db71d4a2e1df0ea",
+  "os": "macOS-14.6.1-arm64-arm-64bit",
+  "cpu": "Apple M1 Pro",
+  "cores": 8,
+  "memory_bytes": "17179869184",
+  "go": "go version go1.27.1 darwin/arm64",
+  "gateway_replicas": 1,
+  "concurrency": 1,
+  "arrival": "closed loop serial, new HTTP connection per call",
+  "payload_bytes": 74,
+  "streaming": false,
+  "warmup_calls": 2,
+  "warmup_seconds": 0.3929026670230087,
+  "upstream_latency_seconds": 0.18,
+  "upstream_tokens": 2,
+  "middleware": [
+    "tenant authentication",
+    "quotas",
+    "PostgreSQL accounting",
+    "metrics",
+    "exact cache"
+  ],
+  "redis_image": "redis:7.4-alpine",
+  "postgres_image": "postgres:17-alpine",
+  "database_settings": "default server settings, fresh ephemeral storage, loopback published ports",
+  "rounds": [
+    {
+      "repeat": 1,
+      "modes": {
+        "bypass": {
+          "attempted": 30,
+          "completed": 30,
+          "errors": 0,
+          "rejections": 0,
+          "duration_seconds": 5.891924333001953,
+          "provider_calls": 30,
+          "median_ms": 195.63441701757256,
+          "p95_ms": 208.13479099888355,
+          "samples": [
+            {
+              "duration_ms": 192.23320798482746,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 196.61183300195262,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 199.71191699733026,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 197.70454202080145,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 188.5267090110574,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 208.13479099888355,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 195.03158298903145,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 194.26412499160506,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 195.86162501946092,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 200.2167499740608,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 193.6567499942612,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 193.0873750243336,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 196.01320900255814,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 193.8806249818299,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 189.03737497748807,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 198.4324170043692,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 199.16508300229907,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 199.90500001586042,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 190.8491249778308,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 195.4072090156842,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 198.19233298767358,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 213.431624986697,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 193.90658297925256,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 193.76954200561158,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 197.82129098894075,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 197.60904199210927,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 191.00550000439398,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 194.88191700656898,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 190.63650001771748,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 201.89720901544206,
+              "cache": "bypass"
+            }
+          ]
+        },
+        "allow": {
+          "attempted": 30,
+          "completed": 30,
+          "errors": 0,
+          "rejections": 0,
+          "duration_seconds": 0.4541683749994263,
+          "provider_calls": 0,
+          "median_ms": 12.633332997211255,
+          "p95_ms": 22.769166011130437,
+          "samples": [
+            {
+              "duration_ms": 12.673416000325233,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 12.265375000424683,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 10.754084010841325,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 13.43316602287814,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 16.27304099383764,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 10.942042019451037,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 10.045000002719462,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 10.682042018743232,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 20.391875004861504,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 9.692791994893923,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 8.397665980737656,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 7.550709007773548,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 7.120417023543268,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 7.80724998912774,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 9.429625002667308,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 10.929041018243879,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 15.856707992497832,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 19.091084017418325,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 68.07025001035072,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 22.769166011130437,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 17.15908298501745,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 15.014790988061577,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 12.593249994097278,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 14.715209021233022,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 11.494291014969349,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 15.846458001760766,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 19.29945801384747,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 15.370500012068078,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 16.890375001821667,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 10.10954100638628,
+              "cache": "hit"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "repeat": 2,
+      "modes": {
+        "bypass": {
+          "attempted": 30,
+          "completed": 30,
+          "errors": 0,
+          "rejections": 0,
+          "duration_seconds": 5.87569854198955,
+          "provider_calls": 30,
+          "median_ms": 195.4308749991469,
+          "p95_ms": 201.60620799288154,
+          "samples": [
+            {
+              "duration_ms": 201.60620799288154,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 200.7098330068402,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 204.96562498738058,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 195.11075000627898,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 195.24612498935312,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 192.2370829852298,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 198.9983750099782,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 200.97100001294166,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 197.7996249916032,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 195.4709170095157,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 196.38616597512737,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 194.62987501174212,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 195.10862499009818,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 192.1911670069676,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 192.10754198138602,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 192.9775410098955,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 190.68020800477825,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 199.87845901050605,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 195.39083298877813,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 196.20841700816527,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 196.31008300348185,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 191.65125000290573,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 195.73012497858144,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 196.39937501051463,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 192.83716697827913,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 197.0037080172915,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 188.84124999749474,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 194.92033298593014,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 196.52466700063087,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 194.7469160077162,
+              "cache": "bypass"
+            }
+          ]
+        },
+        "allow": {
+          "attempted": 30,
+          "completed": 30,
+          "errors": 0,
+          "rejections": 0,
+          "duration_seconds": 0.27876395799103193,
+          "provider_calls": 0,
+          "median_ms": 7.319666488911025,
+          "p95_ms": 20.639791007852182,
+          "samples": [
+            {
+              "duration_ms": 7.690499973250553,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 11.49841700680554,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 9.33104197611101,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 8.197540999390185,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 11.546749999979511,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 38.362666993634775,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 7.5236670090816915,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 6.609791977098212,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 7.295207993593067,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 8.220542018534616,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 6.968708010390401,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 6.317874998785555,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 7.093874999554828,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 7.3441249842289835,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 6.70837500365451,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 5.556083982810378,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 5.423583002993837,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 5.282416008412838,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 6.320040993159637,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 7.609624997712672,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 5.95470899133943,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 5.502874992089346,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 6.800582981668413,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 7.001709018368274,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 7.731375022558495,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 9.257375000743195,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 6.508249993203208,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 20.639791007852182,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 14.158790989313275,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 13.389542000368237,
+              "cache": "hit"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "repeat": 3,
+      "modes": {
+        "bypass": {
+          "attempted": 30,
+          "completed": 30,
+          "errors": 0,
+          "rejections": 0,
+          "duration_seconds": 5.8859306249942165,
+          "provider_calls": 30,
+          "median_ms": 195.92906198522542,
+          "p95_ms": 207.10041699931026,
+          "samples": [
+            {
+              "duration_ms": 202.85295898793265,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 196.20375000522472,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 196.164332999615,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 187.94050000724383,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 188.06716601829976,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 193.92337501631118,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 193.20850001531653,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 191.2793750234414,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 191.27920802566223,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 191.91383302677423,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 190.43891699402593,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 194.69295800081454,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 200.85695799207315,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 195.0392910221126,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 189.37262499821372,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 198.02599999820814,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 199.7868749895133,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 195.80291598686017,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 207.10041699931026,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 210.4072090005502,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 192.88395799230784,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 189.18516600388102,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 188.57425000169314,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 200.19908298854716,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 196.05520798359066,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 201.9239170185756,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 200.51954200607724,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 200.3231249982491,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 201.67574999504723,
+              "cache": "bypass"
+            },
+            {
+              "duration_ms": 199.20179099426605,
+              "cache": "bypass"
+            }
+          ]
+        },
+        "allow": {
+          "attempted": 30,
+          "completed": 30,
+          "errors": 0,
+          "rejections": 0,
+          "duration_seconds": 0.18178458299371414,
+          "provider_calls": 0,
+          "median_ms": 4.962312494171783,
+          "p95_ms": 10.443624982144684,
+          "samples": [
+            {
+              "duration_ms": 5.537833989365026,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 4.824415984330699,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 5.100209004012868,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 5.676457978552207,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 4.695042007369921,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 4.431584005942568,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 4.179125011432916,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 4.204666998703033,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 4.495249973842874,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 4.162041004747152,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 4.322458989918232,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 10.443624982144684,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 8.067792019573972,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 8.999291982036084,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 11.457167012849823,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 10.327083000447601,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 4.4712919916491956,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 4.493125015869737,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 6.114791001891717,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 5.688292003469542,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 8.878749998984858,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 6.6296670120209455,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 5.58237501536496,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 4.70083300024271,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 4.765833000419661,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 4.650124988984317,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 4.365750006400049,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 4.241333983372897,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 7.099250011378899,
+              "cache": "hit"
+            },
+            {
+              "duration_ms": 8.470916014630347,
+              "cache": "hit"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "usage": {
+    "incomplete_requests": 0,
+    "tenant_id": "fb1cf486-6d17-4ac1-8b2e-dd6e699277b1",
+    "requests": 182,
+    "provider_attempts": 92,
+    "cache_hits": 90,
+    "unknown_usage_attempts": 0,
+    "unpriced_attempts": 92,
+    "input_tokens": 92,
+    "output_tokens": 92,
+    "estimated_cost_microusd": 0
+  }
+}

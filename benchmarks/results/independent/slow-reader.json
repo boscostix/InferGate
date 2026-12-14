@@ -1,0 +1,25 @@
+{
+  "os": "macOS-14.6.1-arm64-arm-64bit",
+  "cpu": "Apple M1 Pro",
+  "cores": 8,
+  "memory_bytes": "17179869184",
+  "go": "go version go1.27.1 darwin/arm64",
+  "source_commit": "bed8b2ea3e65ebdd465b9171aa8f106ce433d792",
+  "source_sha256": "f6751606b11510a4e9fe98ed652fbc9794ed4b5c490584c869d7f1fac70897e6",
+  "command": "go test -race -v -count=3 ./tests/reliability",
+  "gateway_replicas": 1,
+  "concurrency": 1,
+  "request_body_bytes": 88,
+  "streaming": true,
+  "redis": "disabled",
+  "postgres": "disabled",
+  "write_timeout_ms": 100,
+  "request_timeout_seconds": 5,
+  "upstream": "continuous 16,000-byte SSE content events, no generation pause",
+  "warmup": "none, runtime.GC before each iteration",
+  "counts": {
+    "attempted": 3,
+    "expected_truncated": 3,
+    "unexpected_errors": 0
+  }
+}

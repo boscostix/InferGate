@@ -1,0 +1,17 @@
+=== RUN   TestSlowReaderCutoff
+2026/12/14 16:22:14 WARN partial stream terminated id=chatcmpl-MUP5JQCZ222BZUVFQIFSXV3GT2 provider=slow-check reason="context canceled"
+2026/12/14 16:22:14 INFO request completed event=request_completed request_id=HQHM6ZWHKV7QKEYU6IXFCXXYJ4 status=canceled routing_strategy=adaptive provider=slow-check attempts=1 latency_ms=172 time_to_first_token_ms=13
+    slow_test.go:90: write_deadline_ms=100 upstream_canceled_ms=172.527 heap_before_bytes=819800 heap_after_gc_bytes=967880 total_allocated_bytes=2688296
+--- PASS: TestSlowReaderCutoff (0.18s)
+=== RUN   TestSlowReaderCutoff
+2026/12/14 16:22:14 WARN partial stream terminated id=chatcmpl-43AACK5CPMMAKKETJMOYBRP6ZL provider=slow-check reason="context canceled"
+2026/12/14 16:22:14 INFO request completed event=request_completed request_id=F4PHDIIFBE23NNISR5VLBMOBQA status=canceled routing_strategy=adaptive provider=slow-check attempts=1 latency_ms=163 time_to_first_token_ms=2
+    slow_test.go:90: write_deadline_ms=100 upstream_canceled_ms=163.661 heap_before_bytes=968464 heap_after_gc_bytes=947504 total_allocated_bytes=2437104
+--- PASS: TestSlowReaderCutoff (0.18s)
+=== RUN   TestSlowReaderCutoff
+2026/12/14 16:22:14 WARN partial stream terminated id=chatcmpl-NJDGBU6OBF3A7WTP4VS352LHM2 provider=slow-check reason="context canceled"
+2026/12/14 16:22:14 INFO request completed event=request_completed request_id=7N3TQ42S4COG43OZRGRQGQJSR2 status=canceled routing_strategy=adaptive provider=slow-check attempts=1 latency_ms=170 time_to_first_token_ms=2
+    slow_test.go:90: write_deadline_ms=100 upstream_canceled_ms=170.048 heap_before_bytes=920232 heap_after_gc_bytes=1007672 total_allocated_bytes=2249560
+--- PASS: TestSlowReaderCutoff (0.18s)
+PASS
+ok  	github.com/boscostix/InferGate/tests/reliability	2.074s
