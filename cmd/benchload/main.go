@@ -161,11 +161,15 @@ func main() {
 	counts := map[int]int{}
 	var latencies, first []float64
 	total, success := 0, 0
+	var firstCompletion float64
 	for s := range samples {
 		total++
 		counts[s.status]++
 		if s.valid {
 			success++
+			if firstCompletion == 0 {
+				firstCompletion = time.Since(start).Seconds()
+			}
 			latencies = append(latencies, s.latency)
 		}
 		if s.first > 0 {
@@ -173,7 +177,7 @@ func main() {
 		}
 	}
 	elapsed := time.Since(start).Seconds()
-	result := map[string]any{"attempted": total, "completed": success, "statuses": counts, "failed_or_rejected": total - success, "elapsed_seconds": elapsed, "duration_seconds": duration.Seconds(), "concurrency": *concurrency, "maximum_arrival_rate": *rate, "completion_per_second": float64(success) / elapsed, "latency": stats(latencies), "ttft": stats(first), "payload_bytes": len(*payload)}
+	result := map[string]any{"time_to_first_completion_seconds": firstCompletion, "attempted": total, "completed": success, "statuses": counts, "failed_or_rejected": total - success, "elapsed_seconds": elapsed, "duration_seconds": duration.Seconds(), "concurrency": *concurrency, "maximum_arrival_rate": *rate, "completion_per_second": float64(success) / elapsed, "latency": stats(latencies), "ttft": stats(first), "payload_bytes": len(*payload)}
 	if err := json.NewEncoder(os.Stdout).Encode(result); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
