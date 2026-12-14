@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/boscostix/InferGate/actions/workflows/ci.yml/badge.svg)](https://github.com/boscostix/InferGate/actions/workflows/ci.yml)
 
-InferGate routes text chat requests to a standalone mock, OpenAI or Ollama through an OpenAI-compatible HTTP API. **Iteration 6** adds tenant authentication, per-tenant policies, PostgreSQL usage accounting and opt-in exact caching.
+InferGate routes text chat requests to a standalone mock, OpenAI or Ollama through an OpenAI-compatible HTTP API. **Iteration 7** adds Prometheus metrics, a Grafana dashboard, JSON request logs, optional OpenTelemetry tracing and a multi-replica Helm deployment.
 
 ```mermaid
 flowchart LR
@@ -18,7 +18,7 @@ flowchart LR
 
 ## Quick start
 
-From the repository root, run `make docker-up` with Docker Compose v2 or later. This starts Redis, a mock and a gateway on a private network and publishes the gateway on host loopback. No credentials, model downloads or external API calls are required.
+From the repository root, run `make docker-up` with Docker Compose v2 or later. This starts the gateway, two configurable mocks, Redis, PostgreSQL, Prometheus and Grafana. Published ports bind to host loopback. PostgreSQL stays idle until you enable tenant mode. No credentials, model downloads or external API calls are required.
 
 For native development with Go 1.27.1, run `make mock` and `make run` in separate terminals.
 
@@ -38,6 +38,12 @@ The default alias `auto` resolves to `mock-model`. The example returns three sim
 
 Stop Compose with `make docker-down` or native processes with Ctrl+C. On SIGINT or SIGTERM the gateway stops accepting traffic and allows active requests up to 30 seconds to finish.
 
+## Observe and deploy
+
+After sending a chat, open [InferGate Operations](http://127.0.0.1:3000/d/infergate-operations) or [Prometheus targets](http://127.0.0.1:9090/targets). Run `./scripts/check-monitoring.sh` to verify the scrape through Grafana. Keep the unauthenticated `GET /metrics` route and both UIs private.
+
+See the [operations guide](docs/operations.md) for metric definitions, JSON logs, optional Jaeger and Ollama profiles, and [Helm](deploy/helm/infergate) settings. The [kind smoke test](docs/kind.md) exercises scaling, shared quotas and graceful stream termination in a disposable Kubernetes cluster.
+
 ## Tenant mode
 
 The default development stack keeps the earlier shared-key behavior. To try authenticated tenants, use a separate Compose project and an unused port. The following example needs Docker Compose, OpenSSL, Bash, curl and jq. Keep the generated credentials for subsequent starts with the same volumes.
@@ -46,6 +52,8 @@ The default development stack keeps the earlier shared-key behavior. To try auth
 export COMPOSE_FILE=docker-compose.yml:docker-compose.tenants.yml
 export COMPOSE_PROJECT_NAME=infergate-tenants
 export INFERGATE_SERVER_PORT=8090
+export INFERGATE_PROMETHEUS_PORT=9091
+export INFERGATE_GRAFANA_PORT=3001
 export INFERGATE_DB_PASSWORD=$(openssl rand -hex 32)
 export INFERGATE_ADMIN_KEY=$(openssl rand -hex 32)
 export INFERGATE_CACHE_ENABLED=true
@@ -88,7 +96,7 @@ curl -fsS -H "$admin" -X DELETE "$base/admin/v1/keys/$key_id"
 | `GET /admin/v1/providers` | List provider IDs, types, weights, enabled flags and concurrency limits. |
 | `GET /admin/v1/providers/{id}/health` | Run a lightweight probe on an enabled provider. |
 
-Both `/v1` routes require a tenant key in this mode. The model list respects the tenant's alias allowlist. Validated chat requests that pass gateway admission receive an `X-Request-ID` for PostgreSQL lookup. Costs are estimated per attempt, including retries. Configure both `input_microusd_per_million` and `output_microusd_per_million` on a provider, each an integer from 0 through 4,000,000,000. For example, 1,500,000 means $1.50 per million tokens. Missing prices leave costs unknown. See [accounting behavior](docs/decisions/0008-tenants.md) and [measured overhead](docs/accounting-measurement.md).
+Both `/v1` routes require a tenant key in this mode. The model list respects the tenant's alias allowlist. Chat responses include an `X-Request-ID` that you can use to look up recorded requests in PostgreSQL. Costs are estimated per attempt, including retries. Configure both `input_microusd_per_million` and `output_microusd_per_million` on a provider, each an integer from 0 through 4,000,000,000. For example, 1,500,000 means $1.50 per million tokens. Missing prices leave costs unknown. See [accounting behavior](docs/decisions/0008-tenants.md) and [measured overhead](docs/accounting-measurement.md).
 
 ### Exact response caching
 
@@ -205,13 +213,16 @@ Environment variables override YAML values. Unknown YAML fields, multiple docume
 | rate_limiting.default_tpm | INFERGATE_RATE_LIMITING_DEFAULT_TPM | 100000 | 1–1,000,000,000 |
 | redis.address | INFERGATE_REDIS_ADDRESS | 127.0.0.1:6379 | Host and port |
 | redis.timeout | INFERGATE_REDIS_TIMEOUT | 500ms | Positive duration per Redis operation |
+| telemetry.prometheus_enabled | INFERGATE_TELEMETRY_PROMETHEUS_ENABLED | true | Expose `GET /metrics` |
+| telemetry.tracing_enabled | INFERGATE_TELEMETRY_TRACING_ENABLED | false | Export OTLP/HTTP spans |
+| Ollama providers’ enabled flags | INFERGATE_OLLAMA_ENABLED | YAML value | Boolean override for all Ollama providers |
 | telemetry.log_level | INFERGATE_TELEMETRY_LOG_LEVEL | info | debug, info, warn, error |
 
 Streaming and standard chat requests share the same slots. Gateway requests beyond capacity can wait up to the queue timeout, subject to the total request deadline. Each provider has its own positive `max_concurrency` setting (100 in the example), shared across model aliases. A full gateway queue, an expired queue wait or saturation of every available provider returns HTTP 503 with `error.type` set to `overloaded`. Health probes and model discovery remain available.
 
 The limits section sets the maximum request size (1 MiB by default) and output tokens. Configure provider URLs without the API route suffix. Credentialed providers require HTTPS. Model endpoints refer to provider IDs.
 
-Compose uses the bundled file, binds to all interfaces inside the container and publishes only on host loopback. It accepts the port override for the host port and forwards the log level and gateway key. The internal port stays at 8080.
+Compose uses [gateway.yaml](deploy/docker/gateway.yaml), binds to all interfaces inside the container and publishes only on host loopback. It accepts the port override for the host port and forwards the log level and gateway key. The internal port stays at 8080.
 
 ## Development
 
@@ -224,8 +235,8 @@ Compose uses the bundled file, binds to all interfaces inside the container and 
 | `make test-race` | Run tests with the Go race detector and a C compiler |
 | `make lint` | Run go vet and a pinned golangci-lint through go run |
 | `make format` | Format Go sources |
-| `make docker-up` | Build and wait for a healthy container |
-| `make docker-down` | Remove the Compose container and network |
+| `make docker-up` | Build and wait for healthy services |
+| `make docker-down` | Remove Compose containers and network |
 
 To exercise shared quotas against a local test Redis, run the following command. Without the environment variable, Redis integration cases skip. Each test uses a unique tenant and expiring keys. CI runs them with a dedicated Redis service.
 
