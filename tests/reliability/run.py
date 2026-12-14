@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Exercise dependency outages and replica loss using real processes and stores."""
 
 import concurrent.futures
@@ -6,7 +5,6 @@ import contextlib
 import http.client
 import json
 import os
-from pathlib import Path
 import secrets
 import socket
 import subprocess
@@ -14,6 +12,7 @@ import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE_ENV = {
@@ -44,6 +43,7 @@ def dependency(image, internal, **environment):
     finally:
         subprocess.run(
             ["docker", "unpause", identifier],
+            check=False,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
@@ -156,6 +156,7 @@ def run():
                 lambda: (
                     subprocess.run(
                         ["docker", "exec", postgres, "pg_isready", "-U", "postgres"],
+                        check=False,
                         stdout=subprocess.DEVNULL,
                     ).returncode
                     == 0
