@@ -10,8 +10,14 @@ metadata:
 spec:
   {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
-  {{- else if .Release.IsInstall }}
-  replicas: {{ .Values.autoscaling.minReplicas }}
+  {{- else }}
+  {{- $replicas := .Values.autoscaling.minReplicas }}
+  {{- if .Release.IsUpgrade }}
+  {{- with lookup "apps/v1" "Deployment" .Release.Namespace .Release.Name }}
+  {{- $replicas = .spec.replicas }}
+  {{- end }}
+  {{- end }}
+  replicas: {{ max .Values.autoscaling.minReplicas (min .Values.autoscaling.maxReplicas $replicas) }}
   {{- end }}
   strategy:
     rollingUpdate:
