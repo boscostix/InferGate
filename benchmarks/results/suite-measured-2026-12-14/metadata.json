@@ -1,0 +1,19 @@
+{
+  "commit": "253657b644b93c58c94544a73508c0fbb3b06171",
+  "binary_sha256": {
+    "gateway": "2c23745924e56288033ced7233d53957b1254c2d1691f65c29d3eea7eae497ce",
+    "mock-provider": "bbf04c041726ac233ef58d33f6a2b18872eeb013736ce16fe7565db8277a7504",
+    "benchload": "45bc9fb9f1424400bfbd15154bdab93a3b7a2bbc36a5311fce7d64eedab78e8e"
+  },
+  "cpu": "Apple M1 Pro",
+  "cores": 8,
+  "memory_bytes": "17179869184",
+  "available_memory": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                2098.\nPages active:                            176593.\nPages inactive:                          162006.\nPages speculative:                        13961.\nPages throttled:                              0.\nPages wired down:                        136564.\nPages purgeable:                              4.\n\"Translation faults\":                1483754758.\nPages copy-on-write:                   67965993.\nPages zero filled:                    422338527.\nPages reactivated:                    399916119.\nPages purged:                          17377983.\nFile-backed pages:                       158749.\nAnonymous pages:                         193811.\nPages stored in compressor:             1569556.\nPages occupied by compressor:            517956.\nDecompressions:                       369122673.\nCompressions:                         402345544.\nPageins:                               48885197.\nPageouts:                               1006237.\nSwapins:                                2433603.\nSwapouts:                               2857101.",
+  "os": "macOS-14.6.1-arm64-arm-64bit",
+  "go": "go version go1.27.1 darwin/arm64",
+  "docker": "29.6.2",
+  "timestamp_utc": "2026-12-14T22:22:13Z",
+  "postgres": "disabled",
+  "redis": "disabled",
+  "middleware": "validation, routing, concurrency, retries, metrics; error-level logs; no tracing or cache unless stated"
+}

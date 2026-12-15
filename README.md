@@ -266,6 +266,6 @@ Observability and cloud-native deployment are planned for iteration 7.
 
 ## Performance and reliability measurements
 
-Run `make benchmark-build` and follow the [benchmark commands and methodology](benchmarks/README.md) for gateway overhead, streaming, replica scaling, shared quotas, routing, cache and soak experiments. The suite uses controllable mock inference servers and real Redis/PostgreSQL for stateful paths. Results include environment details and raw measurements.
+Run `make benchmark-build` and follow the [benchmark commands and methodology](benchmarks/README.md) for gateway overhead, streaming, replica scaling, shared quotas, routing, cache and soak experiments. The suite uses controllable mock inference servers and real Redis/PostgreSQL for stateful paths. Results include environment details and raw measurements. Read the [measured results](benchmarks/RESULTS.md) for observed throughput, quota correctness, routing comparisons and the completed thirty-minute soak.
 
 Run `make reliability` for isolated dependency outages, provider failures, replica termination, stream interruption and backpressure checks. The [fault matrix](tests/reliability/README.md) maps each scenario to its regression test. CI executes this suite alongside the Go race detector. The thirty-minute soak and throughput runs are explicit local experiments.

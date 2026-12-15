@@ -1,0 +1,1 @@
+{"mock": {"seed": 44, "latency_ms": 0, "time_to_first_token_ms": 100, "tokens_per_second": 80, "output_tokens": 4, "failure_probability": 0.05, "rate_limit_probability": 0, "unavailable_probability": 0, "timeout_probability": 0, "timeout_ms": 1000, "disconnect_probability": 0, "slow_probability": 0, "slow_tokens_per_second": 1}}

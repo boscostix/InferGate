@@ -1,0 +1,1262 @@
+[
+  {
+    "go_goroutines": 15.0,
+    "infergate_active_streams": 0.0,
+    "process_cpu_seconds_total": 0.07237,
+    "process_resident_memory_bytes": 20791296.0,
+    "elapsed_seconds": 4.576482208009111
+  },
+  {
+    "go_goroutines": 21.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 0.275356,
+    "process_resident_memory_bytes": 22904832.0,
+    "elapsed_seconds": 14.588483750005253
+  },
+  {
+    "go_goroutines": 21.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 0.556492,
+    "process_resident_memory_bytes": 22036480.0,
+    "elapsed_seconds": 24.599647791997995
+  },
+  {
+    "go_goroutines": 21.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 0.896948,
+    "process_resident_memory_bytes": 23330816.0,
+    "elapsed_seconds": 34.60871970799053
+  },
+  {
+    "go_goroutines": 21.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 1.217592,
+    "process_resident_memory_bytes": 23724032.0,
+    "elapsed_seconds": 44.614155916991876
+  },
+  {
+    "go_goroutines": 20.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 1.4203839999999999,
+    "process_resident_memory_bytes": 23494656.0,
+    "elapsed_seconds": 54.621322666993365
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 1.6829800000000001,
+    "process_resident_memory_bytes": 23527424.0,
+    "elapsed_seconds": 64.63107429200318
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 2.028334,
+    "process_resident_memory_bytes": 23969792.0,
+    "elapsed_seconds": 74.63833070799592
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 2.359964,
+    "process_resident_memory_bytes": 24084480.0,
+    "elapsed_seconds": 84.64905895799166
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 2.543932,
+    "process_resident_memory_bytes": 23461888.0,
+    "elapsed_seconds": 94.65466941701015
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 2.713955,
+    "process_resident_memory_bytes": 23511040.0,
+    "elapsed_seconds": 104.66001704198425
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 2.856694,
+    "process_resident_memory_bytes": 23478272.0,
+    "elapsed_seconds": 114.66332854199572
+  },
+  {
+    "go_goroutines": 21.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 2.996208,
+    "process_resident_memory_bytes": 22986752.0,
+    "elapsed_seconds": 124.6663824999996
+  },
+  {
+    "go_goroutines": 21.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 3.154311,
+    "process_resident_memory_bytes": 24297472.0,
+    "elapsed_seconds": 134.66839050001
+  },
+  {
+    "go_goroutines": 21.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 3.317078,
+    "process_resident_memory_bytes": 24379392.0,
+    "elapsed_seconds": 144.67086783298873
+  },
+  {
+    "go_goroutines": 21.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 3.463763,
+    "process_resident_memory_bytes": 23101440.0,
+    "elapsed_seconds": 154.68232720799278
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 3.611162,
+    "process_resident_memory_bytes": 22691840.0,
+    "elapsed_seconds": 164.6882774999831
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 3.757335,
+    "process_resident_memory_bytes": 23822336.0,
+    "elapsed_seconds": 174.68992404200253
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 3.917106,
+    "process_resident_memory_bytes": 23166976.0,
+    "elapsed_seconds": 184.69577333299094
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 4.058478,
+    "process_resident_memory_bytes": 23494656.0,
+    "elapsed_seconds": 194.7012792500027
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 4.206551,
+    "process_resident_memory_bytes": 22020096.0,
+    "elapsed_seconds": 204.7094910419837
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 4.353806,
+    "process_resident_memory_bytes": 22052864.0,
+    "elapsed_seconds": 214.71625862500514
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 4.506901,
+    "process_resident_memory_bytes": 22036480.0,
+    "elapsed_seconds": 224.72623249999015
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 4.657884,
+    "process_resident_memory_bytes": 22446080.0,
+    "elapsed_seconds": 234.73222025000723
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 4.812874,
+    "process_resident_memory_bytes": 22642688.0,
+    "elapsed_seconds": 244.74457508299383
+  },
+  {
+    "go_goroutines": 25.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 4.993555,
+    "process_resident_memory_bytes": 22380544.0,
+    "elapsed_seconds": 254.75148866698146
+  },
+  {
+    "go_goroutines": 30.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 5.163811,
+    "process_resident_memory_bytes": 21790720.0,
+    "elapsed_seconds": 264.76464224999654
+  },
+  {
+    "go_goroutines": 29.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 5.353919,
+    "process_resident_memory_bytes": 22413312.0,
+    "elapsed_seconds": 274.76682991700363
+  },
+  {
+    "go_goroutines": 29.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 5.538208,
+    "process_resident_memory_bytes": 21938176.0,
+    "elapsed_seconds": 284.7697430420085
+  },
+  {
+    "go_goroutines": 29.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 5.689986,
+    "process_resident_memory_bytes": 22331392.0,
+    "elapsed_seconds": 294.7720736670017
+  },
+  {
+    "go_goroutines": 30.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 5.832337,
+    "process_resident_memory_bytes": 22560768.0,
+    "elapsed_seconds": 304.7846595830051
+  },
+  {
+    "go_goroutines": 30.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 5.968902,
+    "process_resident_memory_bytes": 22331392.0,
+    "elapsed_seconds": 314.78681954200147
+  },
+  {
+    "go_goroutines": 28.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 6.107967,
+    "process_resident_memory_bytes": 22495232.0,
+    "elapsed_seconds": 324.7997430420073
+  },
+  {
+    "go_goroutines": 28.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 6.254938,
+    "process_resident_memory_bytes": 21905408.0,
+    "elapsed_seconds": 334.80507766699884
+  },
+  {
+    "go_goroutines": 20.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 6.401671,
+    "process_resident_memory_bytes": 21807104.0,
+    "elapsed_seconds": 344.8184239169932
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 6.545242,
+    "process_resident_memory_bytes": 21413888.0,
+    "elapsed_seconds": 354.83052370799123
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 6.688498,
+    "process_resident_memory_bytes": 22036480.0,
+    "elapsed_seconds": 364.8374920419883
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 6.8744119999999995,
+    "process_resident_memory_bytes": 22495232.0,
+    "elapsed_seconds": 374.84097229200415
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 7.073596,
+    "process_resident_memory_bytes": 22708224.0,
+    "elapsed_seconds": 384.85366616700776
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 7.320691,
+    "process_resident_memory_bytes": 22953984.0,
+    "elapsed_seconds": 394.8629872080055
+  },
+  {
+    "go_goroutines": 26.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 7.554407,
+    "process_resident_memory_bytes": 23019520.0,
+    "elapsed_seconds": 404.87538325000787
+  },
+  {
+    "go_goroutines": 26.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 7.905009,
+    "process_resident_memory_bytes": 23117824.0,
+    "elapsed_seconds": 414.880454750004
+  },
+  {
+    "go_goroutines": 27.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 8.248504,
+    "process_resident_memory_bytes": 23101440.0,
+    "elapsed_seconds": 424.88574616698315
+  },
+  {
+    "go_goroutines": 27.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 8.604865,
+    "process_resident_memory_bytes": 23183360.0,
+    "elapsed_seconds": 434.8913548749988
+  },
+  {
+    "go_goroutines": 27.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 8.945742,
+    "process_resident_memory_bytes": 23281664.0,
+    "elapsed_seconds": 444.9037594170077
+  },
+  {
+    "go_goroutines": 26.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 9.299233,
+    "process_resident_memory_bytes": 23953408.0,
+    "elapsed_seconds": 454.92071283300174
+  },
+  {
+    "go_goroutines": 25.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 9.653095,
+    "process_resident_memory_bytes": 24035328.0,
+    "elapsed_seconds": 464.943252750003
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 9.991033,
+    "process_resident_memory_bytes": 23920640.0,
+    "elapsed_seconds": 474.9534884169989
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 10.34389,
+    "process_resident_memory_bytes": 23691264.0,
+    "elapsed_seconds": 484.9646948330046
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 10.677999,
+    "process_resident_memory_bytes": 23756800.0,
+    "elapsed_seconds": 494.9744306670036
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 11.016367,
+    "process_resident_memory_bytes": 23609344.0,
+    "elapsed_seconds": 504.98302179199527
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 11.347585,
+    "process_resident_memory_bytes": 22380544.0,
+    "elapsed_seconds": 514.9991080419859
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 11.667068,
+    "process_resident_memory_bytes": 22544384.0,
+    "elapsed_seconds": 525.003961999988
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 11.989192,
+    "process_resident_memory_bytes": 22560768.0,
+    "elapsed_seconds": 535.0145817919984
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 12.319598,
+    "process_resident_memory_bytes": 22642688.0,
+    "elapsed_seconds": 545.0236548329995
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 12.665014,
+    "process_resident_memory_bytes": 22806528.0,
+    "elapsed_seconds": 555.0325514169817
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 13.006056,
+    "process_resident_memory_bytes": 23085056.0,
+    "elapsed_seconds": 565.0435104579956
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 13.319363,
+    "process_resident_memory_bytes": 22888448.0,
+    "elapsed_seconds": 575.0555786670011
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 13.645631999999999,
+    "process_resident_memory_bytes": 22609920.0,
+    "elapsed_seconds": 585.0654254170076
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 13.972356,
+    "process_resident_memory_bytes": 22708224.0,
+    "elapsed_seconds": 595.0695369169989
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 14.292193,
+    "process_resident_memory_bytes": 23085056.0,
+    "elapsed_seconds": 605.0815855420078
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 14.600709,
+    "process_resident_memory_bytes": 23134208.0,
+    "elapsed_seconds": 615.0934296250052
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 14.939504,
+    "process_resident_memory_bytes": 23183360.0,
+    "elapsed_seconds": 625.1054335419904
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 15.27003,
+    "process_resident_memory_bytes": 23068672.0,
+    "elapsed_seconds": 635.1189501670015
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 15.585627,
+    "process_resident_memory_bytes": 22921216.0,
+    "elapsed_seconds": 645.1250126670056
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 15.898272,
+    "process_resident_memory_bytes": 22560768.0,
+    "elapsed_seconds": 655.1418160419853
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 16.234292,
+    "process_resident_memory_bytes": 22691840.0,
+    "elapsed_seconds": 665.1595152920054
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 16.579772,
+    "process_resident_memory_bytes": 23232512.0,
+    "elapsed_seconds": 675.1755838329846
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 16.913849,
+    "process_resident_memory_bytes": 23314432.0,
+    "elapsed_seconds": 685.1864223330049
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 17.239414,
+    "process_resident_memory_bytes": 23347200.0,
+    "elapsed_seconds": 695.2025967919908
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 17.574786,
+    "process_resident_memory_bytes": 23363584.0,
+    "elapsed_seconds": 705.2147574170085
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 17.911681,
+    "process_resident_memory_bytes": 22855680.0,
+    "elapsed_seconds": 715.2291442919814
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 18.238104,
+    "process_resident_memory_bytes": 22085632.0,
+    "elapsed_seconds": 725.2464402919868
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 18.61058,
+    "process_resident_memory_bytes": 22593536.0,
+    "elapsed_seconds": 735.265922791994
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 18.958404,
+    "process_resident_memory_bytes": 22790144.0,
+    "elapsed_seconds": 745.2819027919904
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 19.322225,
+    "process_resident_memory_bytes": 22855680.0,
+    "elapsed_seconds": 755.2967382080096
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 19.678062,
+    "process_resident_memory_bytes": 22822912.0,
+    "elapsed_seconds": 765.3110642920074
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 20.035895,
+    "process_resident_memory_bytes": 18399232.0,
+    "elapsed_seconds": 775.3163984169951
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 20.375741,
+    "process_resident_memory_bytes": 18759680.0,
+    "elapsed_seconds": 785.3278730419988
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 20.718889,
+    "process_resident_memory_bytes": 18808832.0,
+    "elapsed_seconds": 795.3326186669874
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 21.049149,
+    "process_resident_memory_bytes": 18989056.0,
+    "elapsed_seconds": 805.3393221249862
+  },
+  {
+    "go_goroutines": 27.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 21.336217,
+    "process_resident_memory_bytes": 18186240.0,
+    "elapsed_seconds": 815.3466112499882
+  },
+  {
+    "go_goroutines": 27.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 21.626248,
+    "process_resident_memory_bytes": 17219584.0,
+    "elapsed_seconds": 825.3612031670054
+  },
+  {
+    "go_goroutines": 26.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 21.960735,
+    "process_resident_memory_bytes": 18366464.0,
+    "elapsed_seconds": 835.3795449580066
+  },
+  {
+    "go_goroutines": 27.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 22.346934,
+    "process_resident_memory_bytes": 18317312.0,
+    "elapsed_seconds": 845.4003516249941
+  },
+  {
+    "go_goroutines": 27.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 22.698912,
+    "process_resident_memory_bytes": 18808832.0,
+    "elapsed_seconds": 855.4143645419972
+  },
+  {
+    "go_goroutines": 27.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 23.032365,
+    "process_resident_memory_bytes": 18972672.0,
+    "elapsed_seconds": 865.4247918330075
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 23.367171,
+    "process_resident_memory_bytes": 19054592.0,
+    "elapsed_seconds": 875.4360152919835
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 23.69835,
+    "process_resident_memory_bytes": 19038208.0,
+    "elapsed_seconds": 885.4452822919993
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 24.046646,
+    "process_resident_memory_bytes": 18694144.0,
+    "elapsed_seconds": 895.4562892499962
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 24.404755,
+    "process_resident_memory_bytes": 18776064.0,
+    "elapsed_seconds": 905.4684305420087
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 24.726567,
+    "process_resident_memory_bytes": 18808832.0,
+    "elapsed_seconds": 915.4833481670066
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 25.057675,
+    "process_resident_memory_bytes": 18890752.0,
+    "elapsed_seconds": 925.5012133329874
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 25.382661,
+    "process_resident_memory_bytes": 18923520.0,
+    "elapsed_seconds": 935.5215703749855
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 25.706005,
+    "process_resident_memory_bytes": 18989056.0,
+    "elapsed_seconds": 945.5447937919816
+  },
+  {
+    "go_goroutines": 25.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 26.028102,
+    "process_resident_memory_bytes": 18890752.0,
+    "elapsed_seconds": 955.5596933749912
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 26.350382,
+    "process_resident_memory_bytes": 19005440.0,
+    "elapsed_seconds": 965.5774279999896
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 26.683852,
+    "process_resident_memory_bytes": 19021824.0,
+    "elapsed_seconds": 975.5892712500063
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 27.004134,
+    "process_resident_memory_bytes": 18612224.0,
+    "elapsed_seconds": 985.6044922499859
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 27.354362,
+    "process_resident_memory_bytes": 18399232.0,
+    "elapsed_seconds": 995.6209108330077
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 27.697704,
+    "process_resident_memory_bytes": 19169280.0,
+    "elapsed_seconds": 1005.6318730420026
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 28.035331,
+    "process_resident_memory_bytes": 19152896.0,
+    "elapsed_seconds": 1015.6473064169986
+  },
+  {
+    "go_goroutines": 25.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 28.384124,
+    "process_resident_memory_bytes": 18939904.0,
+    "elapsed_seconds": 1025.665538250003
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 28.745746,
+    "process_resident_memory_bytes": 18644992.0,
+    "elapsed_seconds": 1035.6735234579828
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 29.110111,
+    "process_resident_memory_bytes": 18890752.0,
+    "elapsed_seconds": 1045.6867990829924
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 29.478392,
+    "process_resident_memory_bytes": 18956288.0,
+    "elapsed_seconds": 1055.704292999988
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 29.841157,
+    "process_resident_memory_bytes": 19005440.0,
+    "elapsed_seconds": 1065.7215988749813
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 30.171114,
+    "process_resident_memory_bytes": 19038208.0,
+    "elapsed_seconds": 1075.7370960830012
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 30.520551,
+    "process_resident_memory_bytes": 19136512.0,
+    "elapsed_seconds": 1085.7487770419975
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 30.855185,
+    "process_resident_memory_bytes": 19185664.0,
+    "elapsed_seconds": 1095.7579039580014
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 31.187183,
+    "process_resident_memory_bytes": 19185664.0,
+    "elapsed_seconds": 1105.7760066670016
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 31.510698,
+    "process_resident_memory_bytes": 19202048.0,
+    "elapsed_seconds": 1115.793106291996
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 31.828226,
+    "process_resident_memory_bytes": 19152896.0,
+    "elapsed_seconds": 1125.7991225830046
+  },
+  {
+    "go_goroutines": 21.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 32.156601,
+    "process_resident_memory_bytes": 19283968.0,
+    "elapsed_seconds": 1135.8087093750073
+  },
+  {
+    "go_goroutines": 20.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 32.482544,
+    "process_resident_memory_bytes": 19251200.0,
+    "elapsed_seconds": 1145.8245911670092
+  },
+  {
+    "go_goroutines": 21.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 32.815593,
+    "process_resident_memory_bytes": 19529728.0,
+    "elapsed_seconds": 1155.8370151249983
+  },
+  {
+    "go_goroutines": 21.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 33.143787,
+    "process_resident_memory_bytes": 19677184.0,
+    "elapsed_seconds": 1165.8480236670002
+  },
+  {
+    "go_goroutines": 21.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 33.466106,
+    "process_resident_memory_bytes": 19677184.0,
+    "elapsed_seconds": 1175.8645968330093
+  },
+  {
+    "go_goroutines": 20.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 33.801901,
+    "process_resident_memory_bytes": 19726336.0,
+    "elapsed_seconds": 1185.8815566670091
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 34.15457,
+    "process_resident_memory_bytes": 18857984.0,
+    "elapsed_seconds": 1195.89293654199
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 34.493328,
+    "process_resident_memory_bytes": 19054592.0,
+    "elapsed_seconds": 1205.9122089169978
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 34.826011,
+    "process_resident_memory_bytes": 19169280.0,
+    "elapsed_seconds": 1215.9287288330088
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 35.11787,
+    "process_resident_memory_bytes": 19496960.0,
+    "elapsed_seconds": 1225.9431081250077
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 35.460238,
+    "process_resident_memory_bytes": 19611648.0,
+    "elapsed_seconds": 1235.952125916985
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 35.779366,
+    "process_resident_memory_bytes": 19628032.0,
+    "elapsed_seconds": 1245.9668443749833
+  },
+  {
+    "go_goroutines": 20.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 36.110441,
+    "process_resident_memory_bytes": 19136512.0,
+    "elapsed_seconds": 1255.9813467079948
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 36.405587,
+    "process_resident_memory_bytes": 18989056.0,
+    "elapsed_seconds": 1265.988862291997
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 36.74592,
+    "process_resident_memory_bytes": 19152896.0,
+    "elapsed_seconds": 1275.9996394169866
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 37.080064,
+    "process_resident_memory_bytes": 19136512.0,
+    "elapsed_seconds": 1286.006026957999
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 37.401779,
+    "process_resident_memory_bytes": 19185664.0,
+    "elapsed_seconds": 1296.0215646669967
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 37.726822,
+    "process_resident_memory_bytes": 19185664.0,
+    "elapsed_seconds": 1306.034016916994
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 38.043545,
+    "process_resident_memory_bytes": 19152896.0,
+    "elapsed_seconds": 1316.0469849999936
+  },
+  {
+    "go_goroutines": 21.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 38.379325,
+    "process_resident_memory_bytes": 19349504.0,
+    "elapsed_seconds": 1326.0596311670088
+  },
+  {
+    "go_goroutines": 20.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 38.709819,
+    "process_resident_memory_bytes": 19349504.0,
+    "elapsed_seconds": 1336.0732955420099
+  },
+  {
+    "go_goroutines": 27.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 39.009322,
+    "process_resident_memory_bytes": 18923520.0,
+    "elapsed_seconds": 1346.0854167919897
+  },
+  {
+    "go_goroutines": 27.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 39.367301,
+    "process_resident_memory_bytes": 18808832.0,
+    "elapsed_seconds": 1356.0986529999936
+  },
+  {
+    "go_goroutines": 27.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 39.713073,
+    "process_resident_memory_bytes": 18776064.0,
+    "elapsed_seconds": 1366.108524374984
+  },
+  {
+    "go_goroutines": 26.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 40.051158,
+    "process_resident_memory_bytes": 19251200.0,
+    "elapsed_seconds": 1376.1234409580065
+  },
+  {
+    "go_goroutines": 27.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 40.31732,
+    "process_resident_memory_bytes": 19087360.0,
+    "elapsed_seconds": 1386.1360012079822
+  },
+  {
+    "go_goroutines": 27.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 40.652074,
+    "process_resident_memory_bytes": 18923520.0,
+    "elapsed_seconds": 1396.1442715830053
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 40.9744,
+    "process_resident_memory_bytes": 19087360.0,
+    "elapsed_seconds": 1406.153489874996
+  },
+  {
+    "go_goroutines": 21.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 41.315728,
+    "process_resident_memory_bytes": 19349504.0,
+    "elapsed_seconds": 1416.1727242080087
+  },
+  {
+    "go_goroutines": 22.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 41.646957,
+    "process_resident_memory_bytes": 19300352.0,
+    "elapsed_seconds": 1426.1924701670068
+  },
+  {
+    "go_goroutines": 22.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 41.984117,
+    "process_resident_memory_bytes": 19398656.0,
+    "elapsed_seconds": 1436.206314457988
+  },
+  {
+    "go_goroutines": 22.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 42.310897,
+    "process_resident_memory_bytes": 19464192.0,
+    "elapsed_seconds": 1446.2168663330085
+  },
+  {
+    "go_goroutines": 22.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 42.631137,
+    "process_resident_memory_bytes": 19136512.0,
+    "elapsed_seconds": 1456.2339337919839
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 42.956951,
+    "process_resident_memory_bytes": 19136512.0,
+    "elapsed_seconds": 1466.2560258329904
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 43.284297,
+    "process_resident_memory_bytes": 19070976.0,
+    "elapsed_seconds": 1476.2648333329998
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 43.616498,
+    "process_resident_memory_bytes": 19234816.0,
+    "elapsed_seconds": 1486.2803977080039
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 43.950449,
+    "process_resident_memory_bytes": 19464192.0,
+    "elapsed_seconds": 1496.3012096250022
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 44.281552,
+    "process_resident_memory_bytes": 19398656.0,
+    "elapsed_seconds": 1506.3244570829847
+  },
+  {
+    "go_goroutines": 28.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 44.65331,
+    "process_resident_memory_bytes": 19234816.0,
+    "elapsed_seconds": 1516.3395611250016
+  },
+  {
+    "go_goroutines": 27.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 45.019068,
+    "process_resident_memory_bytes": 18808832.0,
+    "elapsed_seconds": 1526.358228750003
+  },
+  {
+    "go_goroutines": 27.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 45.349174,
+    "process_resident_memory_bytes": 19021824.0,
+    "elapsed_seconds": 1536.369783333008
+  },
+  {
+    "go_goroutines": 27.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 45.697136,
+    "process_resident_memory_bytes": 18841600.0,
+    "elapsed_seconds": 1546.3879216249916
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 46.019434,
+    "process_resident_memory_bytes": 18448384.0,
+    "elapsed_seconds": 1556.3998405419989
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 46.35954,
+    "process_resident_memory_bytes": 18874368.0,
+    "elapsed_seconds": 1566.4067639170098
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 46.715586,
+    "process_resident_memory_bytes": 18890752.0,
+    "elapsed_seconds": 1576.414614874986
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 47.062797,
+    "process_resident_memory_bytes": 18006016.0,
+    "elapsed_seconds": 1586.4227368329884
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 47.419732,
+    "process_resident_memory_bytes": 19070976.0,
+    "elapsed_seconds": 1596.4335682079836
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 47.766465,
+    "process_resident_memory_bytes": 18956288.0,
+    "elapsed_seconds": 1606.4391847919906
+  },
+  {
+    "go_goroutines": 22.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 48.10283,
+    "process_resident_memory_bytes": 18989056.0,
+    "elapsed_seconds": 1616.4468379580067
+  },
+  {
+    "go_goroutines": 22.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 48.452249,
+    "process_resident_memory_bytes": 18890752.0,
+    "elapsed_seconds": 1626.4617845829925
+  },
+  {
+    "go_goroutines": 21.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 48.813376,
+    "process_resident_memory_bytes": 18989056.0,
+    "elapsed_seconds": 1636.469428499986
+  },
+  {
+    "go_goroutines": 21.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 49.174718,
+    "process_resident_memory_bytes": 19038208.0,
+    "elapsed_seconds": 1646.4813929999946
+  },
+  {
+    "go_goroutines": 22.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 49.504182,
+    "process_resident_memory_bytes": 19087360.0,
+    "elapsed_seconds": 1656.4895327499835
+  },
+  {
+    "go_goroutines": 22.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 49.834167,
+    "process_resident_memory_bytes": 19152896.0,
+    "elapsed_seconds": 1666.502217583009
+  },
+  {
+    "go_goroutines": 22.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 50.163228,
+    "process_resident_memory_bytes": 19152896.0,
+    "elapsed_seconds": 1676.5066048330045
+  },
+  {
+    "go_goroutines": 22.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 50.484639,
+    "process_resident_memory_bytes": 19136512.0,
+    "elapsed_seconds": 1686.5123138749914
+  },
+  {
+    "go_goroutines": 20.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 50.817386,
+    "process_resident_memory_bytes": 19087360.0,
+    "elapsed_seconds": 1696.523696166987
+  },
+  {
+    "go_goroutines": 21.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 51.152278,
+    "process_resident_memory_bytes": 19005440.0,
+    "elapsed_seconds": 1706.5387532080058
+  },
+  {
+    "go_goroutines": 21.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 51.474475,
+    "process_resident_memory_bytes": 19021824.0,
+    "elapsed_seconds": 1716.5457331250072
+  },
+  {
+    "go_goroutines": 21.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 51.809479,
+    "process_resident_memory_bytes": 19103744.0,
+    "elapsed_seconds": 1726.5515815829858
+  },
+  {
+    "go_goroutines": 20.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 52.160442,
+    "process_resident_memory_bytes": 18956288.0,
+    "elapsed_seconds": 1736.5682225420023
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 52.504319,
+    "process_resident_memory_bytes": 18890752.0,
+    "elapsed_seconds": 1746.5791402079922
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 52.851314,
+    "process_resident_memory_bytes": 18874368.0,
+    "elapsed_seconds": 1756.5869246670045
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 53.197617,
+    "process_resident_memory_bytes": 19038208.0,
+    "elapsed_seconds": 1766.5936182499863
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 53.550194,
+    "process_resident_memory_bytes": 19185664.0,
+    "elapsed_seconds": 1776.6051080419857
+  },
+  {
+    "go_goroutines": 24.0,
+    "infergate_active_streams": 3.0,
+    "process_cpu_seconds_total": 53.912353,
+    "process_resident_memory_bytes": 19333120.0,
+    "elapsed_seconds": 1786.6120590829814
+  },
+  {
+    "go_goroutines": 23.0,
+    "infergate_active_streams": 2.0,
+    "process_cpu_seconds_total": 54.268144,
+    "process_resident_memory_bytes": 19349504.0,
+    "elapsed_seconds": 1796.622865207988
+  }
+]
