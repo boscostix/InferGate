@@ -1,0 +1,592 @@
+{
+  "formula": "sum(attempts[p] * (1 * input_price[p] + 4 * output_price[p]) / 1000000)",
+  "prices": "input=(index+1)*1000000, output=(index+1)*2000000 microUSD per million tokens",
+  "usage_assumption": "full budget of one input plus four output tokens on every attempt, including rejected or failed attempts; observed actual usage is unknown",
+  "records": [
+    {
+      "scenario": "routing_stable",
+      "policy": "round_robin",
+      "repeat": 0,
+      "provider_attempts": {
+        "mock-0": 87,
+        "mock-1": 88,
+        "mock-2": 87
+      },
+      "completed": 254,
+      "estimated_full_budget_cost_microusd": 4716,
+      "microusd_per_completed": 18.566929133858267
+    },
+    {
+      "scenario": "routing_changed",
+      "policy": "round_robin",
+      "repeat": 0,
+      "provider_attempts": {
+        "mock-0": 85,
+        "mock-1": 85,
+        "mock-2": 84
+      },
+      "completed": 248,
+      "estimated_full_budget_cost_microusd": 4563,
+      "microusd_per_completed": 18.399193548387096
+    },
+    {
+      "scenario": "provider_outage",
+      "policy": "round_robin",
+      "repeat": 0,
+      "provider_attempts": {
+        "mock-0": 99,
+        "mock-1": 98,
+        "mock-2": 2
+      },
+      "completed": 194,
+      "estimated_full_budget_cost_microusd": 2709,
+      "microusd_per_completed": 13.963917525773196
+    },
+    {
+      "scenario": "routing_stable",
+      "policy": "weighted_round_robin",
+      "repeat": 0,
+      "provider_attempts": {
+        "mock-0": 159,
+        "mock-1": 94,
+        "mock-2": 63
+      },
+      "completed": 310,
+      "estimated_full_budget_cost_microusd": 4824,
+      "microusd_per_completed": 15.561290322580644
+    },
+    {
+      "scenario": "routing_changed",
+      "policy": "weighted_round_robin",
+      "repeat": 0,
+      "provider_attempts": {
+        "mock-0": 108,
+        "mock-1": 65,
+        "mock-2": 44
+      },
+      "completed": 212,
+      "estimated_full_budget_cost_microusd": 3330,
+      "microusd_per_completed": 15.70754716981132
+    },
+    {
+      "scenario": "provider_outage",
+      "policy": "weighted_round_robin",
+      "repeat": 0,
+      "provider_attempts": {
+        "mock-0": 116,
+        "mock-1": 69,
+        "mock-2": 3
+      },
+      "completed": 183,
+      "estimated_full_budget_cost_microusd": 2367,
+      "microusd_per_completed": 12.934426229508198
+    },
+    {
+      "scenario": "routing_stable",
+      "policy": "least_outstanding",
+      "repeat": 0,
+      "provider_attempts": {
+        "mock-0": 104,
+        "mock-1": 88,
+        "mock-2": 80
+      },
+      "completed": 267,
+      "estimated_full_budget_cost_microusd": 4680,
+      "microusd_per_completed": 17.528089887640448
+    },
+    {
+      "scenario": "routing_changed",
+      "policy": "least_outstanding",
+      "repeat": 0,
+      "provider_attempts": {
+        "mock-0": 30,
+        "mock-1": 89,
+        "mock-2": 277
+      },
+      "completed": 382,
+      "estimated_full_budget_cost_microusd": 9351,
+      "microusd_per_completed": 24.479057591623036
+    },
+    {
+      "scenario": "provider_outage",
+      "policy": "least_outstanding",
+      "repeat": 0,
+      "provider_attempts": {
+        "mock-0": 58,
+        "mock-1": 178,
+        "mock-2": 3
+      },
+      "completed": 230,
+      "estimated_full_budget_cost_microusd": 3807,
+      "microusd_per_completed": 16.55217391304348
+    },
+    {
+      "scenario": "routing_stable",
+      "policy": "latency_aware",
+      "repeat": 0,
+      "provider_attempts": {
+        "mock-0": 412,
+        "mock-1": 29,
+        "mock-2": 25
+      },
+      "completed": 457,
+      "estimated_full_budget_cost_microusd": 4905,
+      "microusd_per_completed": 10.733041575492342
+    },
+    {
+      "scenario": "routing_changed",
+      "policy": "latency_aware",
+      "repeat": 0,
+      "provider_attempts": {
+        "mock-0": 38,
+        "mock-1": 91,
+        "mock-2": 246
+      },
+      "completed": 363,
+      "estimated_full_budget_cost_microusd": 8622,
+      "microusd_per_completed": 23.75206611570248
+    },
+    {
+      "scenario": "provider_outage",
+      "policy": "latency_aware",
+      "repeat": 0,
+      "provider_attempts": {
+        "mock-0": 30,
+        "mock-1": 226,
+        "mock-2": 13
+      },
+      "completed": 250,
+      "estimated_full_budget_cost_microusd": 4689,
+      "microusd_per_completed": 18.756
+    },
+    {
+      "scenario": "routing_stable",
+      "policy": "adaptive",
+      "repeat": 0,
+      "provider_attempts": {
+        "mock-0": 415,
+        "mock-1": 29,
+        "mock-2": 26
+      },
+      "completed": 461,
+      "estimated_full_budget_cost_microusd": 4959,
+      "microusd_per_completed": 10.757049891540131
+    },
+    {
+      "scenario": "routing_changed",
+      "policy": "adaptive",
+      "repeat": 0,
+      "provider_attempts": {
+        "mock-0": 33,
+        "mock-1": 152,
+        "mock-2": 139
+      },
+      "completed": 313,
+      "estimated_full_budget_cost_microusd": 6786,
+      "microusd_per_completed": 21.680511182108628
+    },
+    {
+      "scenario": "provider_outage",
+      "policy": "adaptive",
+      "repeat": 0,
+      "provider_attempts": {
+        "mock-0": 28,
+        "mock-1": 230,
+        "mock-2": 5
+      },
+      "completed": 254,
+      "estimated_full_budget_cost_microusd": 4527,
+      "microusd_per_completed": 17.822834645669293
+    },
+    {
+      "scenario": "routing_stable",
+      "policy": "round_robin",
+      "repeat": 1,
+      "provider_attempts": {
+        "mock-0": 87,
+        "mock-1": 87,
+        "mock-2": 87
+      },
+      "completed": 253,
+      "estimated_full_budget_cost_microusd": 4698,
+      "microusd_per_completed": 18.56916996047431
+    },
+    {
+      "scenario": "routing_changed",
+      "policy": "round_robin",
+      "repeat": 1,
+      "provider_attempts": {
+        "mock-0": 85,
+        "mock-1": 85,
+        "mock-2": 85
+      },
+      "completed": 249,
+      "estimated_full_budget_cost_microusd": 4590,
+      "microusd_per_completed": 18.433734939759034
+    },
+    {
+      "scenario": "provider_outage",
+      "policy": "round_robin",
+      "repeat": 1,
+      "provider_attempts": {
+        "mock-0": 100,
+        "mock-1": 99,
+        "mock-2": 4
+      },
+      "completed": 196,
+      "estimated_full_budget_cost_microusd": 2790,
+      "microusd_per_completed": 14.23469387755102
+    },
+    {
+      "scenario": "routing_stable",
+      "policy": "weighted_round_robin",
+      "repeat": 1,
+      "provider_attempts": {
+        "mock-0": 160,
+        "mock-1": 94,
+        "mock-2": 62
+      },
+      "completed": 310,
+      "estimated_full_budget_cost_microusd": 4806,
+      "microusd_per_completed": 15.503225806451614
+    },
+    {
+      "scenario": "routing_changed",
+      "policy": "weighted_round_robin",
+      "repeat": 1,
+      "provider_attempts": {
+        "mock-0": 108,
+        "mock-1": 65,
+        "mock-2": 43
+      },
+      "completed": 211,
+      "estimated_full_budget_cost_microusd": 3303,
+      "microusd_per_completed": 15.654028436018958
+    },
+    {
+      "scenario": "provider_outage",
+      "policy": "weighted_round_robin",
+      "repeat": 1,
+      "provider_attempts": {
+        "mock-0": 118,
+        "mock-1": 69,
+        "mock-2": 4
+      },
+      "completed": 185,
+      "estimated_full_budget_cost_microusd": 2412,
+      "microusd_per_completed": 13.037837837837838
+    },
+    {
+      "scenario": "routing_stable",
+      "policy": "least_outstanding",
+      "repeat": 1,
+      "provider_attempts": {
+        "mock-0": 104,
+        "mock-1": 88,
+        "mock-2": 80
+      },
+      "completed": 267,
+      "estimated_full_budget_cost_microusd": 4680,
+      "microusd_per_completed": 17.528089887640448
+    },
+    {
+      "scenario": "routing_changed",
+      "policy": "least_outstanding",
+      "repeat": 1,
+      "provider_attempts": {
+        "mock-0": 30,
+        "mock-1": 91,
+        "mock-2": 272
+      },
+      "completed": 379,
+      "estimated_full_budget_cost_microusd": 9252,
+      "microusd_per_completed": 24.41160949868074
+    },
+    {
+      "scenario": "provider_outage",
+      "policy": "least_outstanding",
+      "repeat": 1,
+      "provider_attempts": {
+        "mock-0": 58,
+        "mock-1": 176,
+        "mock-2": 4
+      },
+      "completed": 228,
+      "estimated_full_budget_cost_microusd": 3798,
+      "microusd_per_completed": 16.657894736842106
+    },
+    {
+      "scenario": "routing_stable",
+      "policy": "latency_aware",
+      "repeat": 1,
+      "provider_attempts": {
+        "mock-0": 415,
+        "mock-1": 31,
+        "mock-2": 25
+      },
+      "completed": 462,
+      "estimated_full_budget_cost_microusd": 4968,
+      "microusd_per_completed": 10.753246753246753
+    },
+    {
+      "scenario": "routing_changed",
+      "policy": "latency_aware",
+      "repeat": 1,
+      "provider_attempts": {
+        "mock-0": 35,
+        "mock-1": 103,
+        "mock-2": 228
+      },
+      "completed": 355,
+      "estimated_full_budget_cost_microusd": 8325,
+      "microusd_per_completed": 23.450704225352112
+    },
+    {
+      "scenario": "provider_outage",
+      "policy": "latency_aware",
+      "repeat": 1,
+      "provider_attempts": {
+        "mock-0": 29,
+        "mock-1": 227,
+        "mock-2": 14
+      },
+      "completed": 250,
+      "estimated_full_budget_cost_microusd": 4725,
+      "microusd_per_completed": 18.9
+    },
+    {
+      "scenario": "routing_stable",
+      "policy": "adaptive",
+      "repeat": 1,
+      "provider_attempts": {
+        "mock-0": 415,
+        "mock-1": 29,
+        "mock-2": 26
+      },
+      "completed": 461,
+      "estimated_full_budget_cost_microusd": 4959,
+      "microusd_per_completed": 10.757049891540131
+    },
+    {
+      "scenario": "routing_changed",
+      "policy": "adaptive",
+      "repeat": 1,
+      "provider_attempts": {
+        "mock-0": 35,
+        "mock-1": 148,
+        "mock-2": 138
+      },
+      "completed": 310,
+      "estimated_full_budget_cost_microusd": 6705,
+      "microusd_per_completed": 21.629032258064516
+    },
+    {
+      "scenario": "provider_outage",
+      "policy": "adaptive",
+      "repeat": 1,
+      "provider_attempts": {
+        "mock-0": 28,
+        "mock-1": 230,
+        "mock-2": 8
+      },
+      "completed": 254,
+      "estimated_full_budget_cost_microusd": 4608,
+      "microusd_per_completed": 18.141732283464567
+    },
+    {
+      "scenario": "routing_stable",
+      "policy": "round_robin",
+      "repeat": 2,
+      "provider_attempts": {
+        "mock-0": 88,
+        "mock-1": 88,
+        "mock-2": 87
+      },
+      "completed": 255,
+      "estimated_full_budget_cost_microusd": 4725,
+      "microusd_per_completed": 18.529411764705884
+    },
+    {
+      "scenario": "routing_changed",
+      "policy": "round_robin",
+      "repeat": 2,
+      "provider_attempts": {
+        "mock-0": 85,
+        "mock-1": 86,
+        "mock-2": 84
+      },
+      "completed": 249,
+      "estimated_full_budget_cost_microusd": 4581,
+      "microusd_per_completed": 18.397590361445783
+    },
+    {
+      "scenario": "provider_outage",
+      "policy": "round_robin",
+      "repeat": 2,
+      "provider_attempts": {
+        "mock-0": 100,
+        "mock-1": 97,
+        "mock-2": 3
+      },
+      "completed": 194,
+      "estimated_full_budget_cost_microusd": 2727,
+      "microusd_per_completed": 14.056701030927835
+    },
+    {
+      "scenario": "routing_stable",
+      "policy": "weighted_round_robin",
+      "repeat": 2,
+      "provider_attempts": {
+        "mock-0": 159,
+        "mock-1": 93,
+        "mock-2": 63
+      },
+      "completed": 309,
+      "estimated_full_budget_cost_microusd": 4806,
+      "microusd_per_completed": 15.553398058252426
+    },
+    {
+      "scenario": "routing_changed",
+      "policy": "weighted_round_robin",
+      "repeat": 2,
+      "provider_attempts": {
+        "mock-0": 107,
+        "mock-1": 66,
+        "mock-2": 42
+      },
+      "completed": 210,
+      "estimated_full_budget_cost_microusd": 3285,
+      "microusd_per_completed": 15.642857142857142
+    },
+    {
+      "scenario": "provider_outage",
+      "policy": "weighted_round_robin",
+      "repeat": 2,
+      "provider_attempts": {
+        "mock-0": 118,
+        "mock-1": 69,
+        "mock-2": 2
+      },
+      "completed": 185,
+      "estimated_full_budget_cost_microusd": 2358,
+      "microusd_per_completed": 12.745945945945946
+    },
+    {
+      "scenario": "routing_stable",
+      "policy": "least_outstanding",
+      "repeat": 2,
+      "provider_attempts": {
+        "mock-0": 104,
+        "mock-1": 88,
+        "mock-2": 81
+      },
+      "completed": 268,
+      "estimated_full_budget_cost_microusd": 4707,
+      "microusd_per_completed": 17.563432835820894
+    },
+    {
+      "scenario": "routing_changed",
+      "policy": "least_outstanding",
+      "repeat": 2,
+      "provider_attempts": {
+        "mock-0": 30,
+        "mock-1": 92,
+        "mock-2": 281
+      },
+      "completed": 388,
+      "estimated_full_budget_cost_microusd": 9513,
+      "microusd_per_completed": 24.5180412371134
+    },
+    {
+      "scenario": "provider_outage",
+      "policy": "least_outstanding",
+      "repeat": 2,
+      "provider_attempts": {
+        "mock-0": 58,
+        "mock-1": 175,
+        "mock-2": 8
+      },
+      "completed": 227,
+      "estimated_full_budget_cost_microusd": 3888,
+      "microusd_per_completed": 17.12775330396476
+    },
+    {
+      "scenario": "routing_stable",
+      "policy": "latency_aware",
+      "repeat": 2,
+      "provider_attempts": {
+        "mock-0": 418,
+        "mock-1": 30,
+        "mock-2": 25
+      },
+      "completed": 464,
+      "estimated_full_budget_cost_microusd": 4977,
+      "microusd_per_completed": 10.726293103448276
+    },
+    {
+      "scenario": "routing_changed",
+      "policy": "latency_aware",
+      "repeat": 2,
+      "provider_attempts": {
+        "mock-0": 36,
+        "mock-1": 104,
+        "mock-2": 222
+      },
+      "completed": 352,
+      "estimated_full_budget_cost_microusd": 8190,
+      "microusd_per_completed": 23.267045454545453
+    },
+    {
+      "scenario": "provider_outage",
+      "policy": "latency_aware",
+      "repeat": 2,
+      "provider_attempts": {
+        "mock-0": 29,
+        "mock-1": 228,
+        "mock-2": 10
+      },
+      "completed": 251,
+      "estimated_full_budget_cost_microusd": 4635,
+      "microusd_per_completed": 18.46613545816733
+    },
+    {
+      "scenario": "routing_stable",
+      "policy": "adaptive",
+      "repeat": 2,
+      "provider_attempts": {
+        "mock-0": 416,
+        "mock-1": 30,
+        "mock-2": 25
+      },
+      "completed": 462,
+      "estimated_full_budget_cost_microusd": 4959,
+      "microusd_per_completed": 10.733766233766234
+    },
+    {
+      "scenario": "routing_changed",
+      "policy": "adaptive",
+      "repeat": 2,
+      "provider_attempts": {
+        "mock-0": 34,
+        "mock-1": 151,
+        "mock-2": 137
+      },
+      "completed": 311,
+      "estimated_full_budget_cost_microusd": 6723,
+      "microusd_per_completed": 21.617363344051448
+    },
+    {
+      "scenario": "provider_outage",
+      "policy": "adaptive",
+      "repeat": 2,
+      "provider_attempts": {
+        "mock-0": 28,
+        "mock-1": 227,
+        "mock-2": 10
+      },
+      "completed": 251,
+      "estimated_full_budget_cost_microusd": 4608,
+      "microusd_per_completed": 18.358565737051794
+    }
+  ]
+}
